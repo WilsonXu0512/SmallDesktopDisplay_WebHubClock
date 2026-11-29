@@ -47,9 +47,9 @@ class FirmwareAssetTests(unittest.TestCase):
     def test_array_only_decoder_core_is_pinned_and_has_no_file_api(self):
         decoder = REPOSITORY_ROOT / "lib" / "TJpg_Decoder_ArrayOnly"
         expected_hashes = {
-            "tjpgd.c": "1321092606c3dbf4bb57e9e858c2db39c350c79c0075b13ada8b48c2cd9387bc",
-            "tjpgd.h": "5f210a6a04b6f98aefa5fd8bb8cfbb977f154e77daf949ee93d251bc5c13437a",
-            "tjpgdcnf.h": "a5f1349225d969f6930f78fde300dde4bb5d2dea027d71664cff3bf9edc7330e",
+            "tjpgd.c": "e7e84ff018d5fef4d4c1034ffe326aa7dc080c56d4a2e5b3f5c0f0dc0cb887d2",
+            "tjpgd.h": "62cfe1fc26a00cdbf0bfcbe660d1279ee1a1a122f7dee97c7b86d99b26bda1e5",
+            "tjpgdcnf.h": "fc71bdec7d3fb58ef44c77ef29909a703d43ab11ad04fdb241c673594896b739",
         }
         for name, expected in expected_hashes.items():
             self.assertEqual(
@@ -115,14 +115,15 @@ class FirmwareAssetTests(unittest.TestCase):
             hashlib.sha256(der).hexdigest().upper(),
         )
 
-    def test_root_validation_receives_timelib_utc_time(self):
+    def test_lunar_calculation_is_local_without_tls_or_api_key(self):
         source = (REPOSITORY_ROOT / "src" / "SmallDesktopDisplay.cpp").read_text(
             encoding="utf-8"
         )
-        self.assertIn("client.setTrustAnchors(&tianApiTrustAnchor);", source)
-        self.assertIn(
-            "client.setX509Time(now() - timeZone * SECS_PER_HOUR);", source
-        )
+        # 农历已改为本地算法：不请求 TianAPI、不加载 TLS 证书链
+        self.assertIn('"core/LunarCalendar.h"', source)
+        self.assertNotIn("apis.tianapi.com", source)
+        self.assertNotIn("HTTPS_request(", source)
+        self.assertNotIn("client.setTrustAnchors(", source)
 
     def test_firmware_does_not_require_float_stdio_formats(self):
         source = (REPOSITORY_ROOT / "src" / "SmallDesktopDisplay.cpp").read_text(

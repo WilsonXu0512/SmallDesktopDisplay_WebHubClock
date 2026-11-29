@@ -21,3 +21,6 @@ Thumbs.db
 # Simulator traces and generated media previews
 wokwi.vcd
 src/Animate/preview_*/
+
+# Local development backups (not part of the firmware source)
+*.bak-*

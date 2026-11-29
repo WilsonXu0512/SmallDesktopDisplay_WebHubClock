@@ -1,0 +1,67 @@
+name: Build & Release Firmware
+
+# 每次推送 main、打 v* 版本标签，或手动触发时：
+# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 Release。
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PlatformIO
+        run: python -m pip install platformio==6.1.18
+
+      - name: Build firmware (esp12e)
+        run: pio run -e esp12e
+
+      - name: Check firmware size
+        run: |
+          actual=$(stat -c%s .pio/build/esp12e/firmware.bin)
+          echo "firmware.bin: ${actual} bytes"
+          test "${actual}" -le 925000
+
+      - name: Prepare release files
+        run: |
+          mkdir -p dist
+          BIN="SmallDesktopDisplay_V1.5.3_修复版_亮度0-255_本地农历_烧写地址0.bin"
+          cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
+          cd dist
+          sha256sum "${BIN}" > SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp12e
+          path: dist/*
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '最新编译固件 (latest)' }}
+          body: |
+            由 GitHub Actions 从 main 分支源码自动编译。
+
+            **功能**：网页管理后台 / WiFi 常连 / 定时亮度 / 本地农历（无需 key）/ 太空人动画
+            **本次修复**：保存设置后屏幕不刷新、亮度范围改为 0-255、网页湿度双百分号
+
+            **烧录**：bin 烧到 0x0，**不要勾全片擦除**，否则 WiFi 配置和定时亮度设置会丢失。
+            首次启动会自动把旧亮度值从 0-100 换算到 0-255，无需重新配网。
+          files: dist/*
+          generate_release_notes: false

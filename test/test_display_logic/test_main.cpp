@@ -5,11 +5,11 @@
 void test_brightness_validation_and_pwm_mapping() {
   TEST_ASSERT_FALSE(sdd::isValidBrightness(-1));
   TEST_ASSERT_TRUE(sdd::isValidBrightness(0));
-  TEST_ASSERT_TRUE(sdd::isValidBrightness(100));
-  TEST_ASSERT_FALSE(sdd::isValidBrightness(101));
+  TEST_ASSERT_TRUE(sdd::isValidBrightness(255));
+  TEST_ASSERT_FALSE(sdd::isValidBrightness(256));
   TEST_ASSERT_EQUAL_UINT16(1023, sdd::brightnessToPwm(0));
-  TEST_ASSERT_EQUAL_UINT16(0, sdd::brightnessToPwm(100));
-  TEST_ASSERT_INT_WITHIN(1, 511, sdd::brightnessToPwm(50));
+  TEST_ASSERT_EQUAL_UINT16(0, sdd::brightnessToPwm(255));
+  TEST_ASSERT_INT_WITHIN(1, 509, sdd::brightnessToPwm(128));
 }
 
 void test_persisted_setting_ranges() {

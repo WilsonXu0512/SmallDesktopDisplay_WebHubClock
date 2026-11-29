@@ -46,7 +46,7 @@
 #include "Animate/Animate.h"         //动画模块
 #include "font/font_td_20.h"         //字体库
 #include "core/DisplayLogic.h"       //纯逻辑与边界校验
-#include "core/TlsTrust.h"           //HTTPS根证书
+#include "core/LunarCalendar.h"      //离线农历（干支/生肖/节气），无需 API key
 
 #define Version "SDD V1.5.3"
 /* *****************************************************************
@@ -107,6 +107,10 @@ void printDeviceStatus();
 bool isValidTianApiKey(const String &key);
 void digitalClockDisplay(int reflash_en);
 void reflashBanner();
+void webAdminBegin();   // 网页管理后台（实现在文件末尾 web_admin.h）
+void webAdminLoop();
+void webApplyBrightness();
+void webNoteWeather(const String &temp, const String &hum, const String &txt, const String &city);
 extern int Hour_sign;
 extern int Minute_sign;
 extern int Second_sign;
@@ -157,7 +161,7 @@ uint16_t bgColor = 0x0000;
 
 // 其余状态标志位
 int LCD_Rotation = 0;        // LCD屏幕方向
-int LCD_BL_PWM = 50;         // 屏幕亮度0-100，默认50
+int LCD_BL_PWM = 128;        // 屏幕亮度0-255（越大越亮），默认128
 uint8_t Wifi_en = 1;         // WIFI模块启动  1：打开    0：关闭
 int DHT_img_flag = 0;        // DHT传感器使用标志位
 
@@ -581,7 +585,7 @@ String replaceUnsupportedGlyphs(TFT_eSPI &display, const String &text)
 
 void applyBacklight(int brightness)
 {
-  LCD_BL_PWM = constrain(brightness, 0, 100);
+  LCD_BL_PWM = constrain(brightness, 0, 255);
   analogWrite(LCD_BL_PIN, sdd::brightnessToPwm(LCD_BL_PWM));
 }
 
@@ -676,7 +680,7 @@ void Serial_set()
           mySerialPrintln("亮度调整为：");
           mySerialPrintln(LCD_BL_PWM);
         }
-        else mySerialPrintln("亮度调整错误，请输入0-100");
+        else mySerialPrintln("亮度调整错误，请输入0-255");
         return;
       }
       else if (cmd == "0x02") // 城市代码一次性设置
@@ -770,7 +774,7 @@ void Serial_set()
         mySerialPrintln("");
       }
       else
-        mySerialPrintln("亮度调整错误，请输入0-100");
+        mySerialPrintln("亮度调整错误，请输入0-255");
       return;
     }
     if (SMOD == "0x02") // 设置2地址设置
@@ -878,7 +882,7 @@ void Serial_set()
     delay(2);
     // 显示对应提示信息
     if (SMOD == "0x01")
-      mySerialPrintln("Please enter the brightness value, range 0-100");
+      mySerialPrintln("Please enter the brightness value, range 0-255");
     else if (SMOD == "0x02")
       mySerialPrintln("Please enter 9-digit city code, to get it automatically please enter 0");
     else if (SMOD == "0x03")
@@ -1009,7 +1013,7 @@ void Webconfig()
   }
   snprintf(cityValue, sizeof(cityValue), "%ld",
            sdd::isValidCityCode(storedCityCode) ? storedCityCode : 0L);
-  WiFiManagerParameter custom_bl("LCDBL", "屏幕亮度（0-100）", brightnessValue, 3);
+  WiFiManagerParameter custom_bl("LCDBL", "屏幕亮度（0-255）", brightnessValue, 3);
 #if DHT_EN
   char dhtEnabledValue[2];
   snprintf(dhtEnabledValue, sizeof(dhtEnabledValue), "%d", DHT_img_flag == 1 ? 1 : 0);
@@ -1415,64 +1419,6 @@ void getCityWeather()
   httpClient.end();
 }
 
-String HTTPS_request(String host, String url, String parameter = "", String fingerprint = "", int Port = 443, int Receive_cache = 1024)
-{
-  if (WiFi.status() != WL_CONNECTED)
-  {
-    mySerialPrintln("HTTPS request skipped: WiFi disconnected");
-    return "0";
-  }
-
-  BearSSL::WiFiClientSecure client;
-  static BearSSL::X509List tianApiTrustAnchor(DIGICERT_GLOBAL_ROOT_G2);
-  const String configuredFingerprint = fingerprint.length() ? fingerprint : String(TIANAPI_TLS_FINGERPRINT);
-  if (configuredFingerprint.length())
-    client.setFingerprint(configuredFingerprint.c_str());
-  else
-  {
-    if (tianApiTrustAnchor.getCount() == 0)
-    {
-      mySerialPrintln("TianAPI TLS skipped: trust anchor allocation failed");
-      return "0";
-    }
-    if (timeStatus() == timeNotSet)
-    {
-      mySerialPrintln("TianAPI TLS skipped: certificate time is unavailable");
-      return "0";
-    }
-    client.setX509Time(now() - timeZone * SECS_PER_HOUR);
-    client.setTrustAnchors(&tianApiTrustAnchor);
-  }
-
-  client.setBufferSizes(Receive_cache, 512);
-  client.setTimeout(WEATHER_HTTP_TIMEOUT_MS);
-  if (parameter != "")
-    parameter = "?" + parameter;
-
-  const String fullUrl = "https://" + host + (Port == 443 ? "" : ":" + String(Port)) + url + parameter;
-  HTTPClient https;
-  https.setTimeout(WEATHER_HTTP_TIMEOUT_MS);
-  if (!https.begin(client, fullUrl))
-  {
-    mySerialPrintln("HTTPS request setup failed");
-    return "0";
-  }
-  https.setUserAgent("SmallDesktopDisplay/1.5.3");
-  const int httpCode = https.GET();
-  String body = "0";
-  if (httpCode == HTTP_CODE_OK)
-    body = https.getString();
-  else
-  {
-    mySerialPrint("HTTPS request failed, code=");
-    mySerialPrintln(httpCode);
-    mySerialPrint("HTTPS error: ");
-    mySerialPrintln(https.errorToString(httpCode).c_str());
-  }
-  https.end();
-  return body;
-}
-
 String TD_lunardate_year;
 String TD_lunardate_month;
 String TD_year;
@@ -1486,28 +1432,10 @@ String TD_zodiac[12] = {"鼠", "牛", "虎", "兔", "龙", "蛇",
 String TD_Earthly_Branches[12] = {"子", "丑", "寅", "卯", "辰", "巳",
                                   "午", "未", "申", "酉", "戌", "亥"};
 String TD_jieqi = "";
-// apis.tianapi.com 限流策略:
-// Calls are made by the network refresh cycle. This guard prevents duplicate
-// requests within one cycle and applies a bounded backoff after failures.
-unsigned long td_next_attempt_ms = 0;
-uint8_t td_consecutive_failures = 0;
 uint32_t lunarSnapshotRevision = 0;
-const unsigned long TD_SUCCESS_RETRY_MS = 30UL * 60UL * 1000UL;
-const unsigned long TD_FAIL_RETRY_BASE_MS = 60UL * 1000UL;
+int lastLunarYear = -1, lastLunarMonth = -1, lastLunarDay = -1;
 
-void scheduleTianApiFailure(const char *reason)
-{
-  mySerialPrintln(reason);
-  if (td_consecutive_failures < 255)
-    td_consecutive_failures++;
-
-  // Back off for 1, 2, 4, 8, then 16 minutes. Network refreshes may be less
-  // frequent, but rapid manual refreshes must not hammer the upstream API.
-  const uint8_t failureIndex = td_consecutive_failures > 0 ? td_consecutive_failures - 1 : 0;
-  const uint8_t exponent = failureIndex < 4 ? failureIndex : 4;
-  td_next_attempt_ms = millis() + TD_FAIL_RETRY_BASE_MS * (1UL << exponent);
-}
-
+// 生肖文字 -> "地支+生肖"（如 马 -> 午马），与原 TianAPI 显示口径一致
 String full_zodiac(const String& zodiac){
   for (int i = 0; i < 12; ++i){
     if (zodiac == TD_zodiac[i]){
@@ -1516,110 +1444,35 @@ String full_zodiac(const String& zodiac){
   }
   return zodiac;
 }
-void splitDate(const String& date, String& year, String& month, String& day) {
-    int firstDash = date.indexOf('-');
-    int secondDash = date.lastIndexOf('-');
-    if (firstDash <= 0 || secondDash <= firstDash + 1 || secondDash >= static_cast<int>(date.length()) - 1)
-    {
-      year = month = day = "";
-      return;
-    }
-    year = date.substring(0, firstDash);
-    month = date.substring(firstDash + 1, secondDash);
-    day = date.substring(secondDash + 1);
-}
+
+// 本地农历：不再请求 TianAPI，无需 key，无网络依赖。
+// 每秒由 loop 调用，仅在日期变化时重算，避免无谓开销。
 void getTD()
 {
-  if (!isValidTianApiKey(TD_key))
-    return;
+  if (timeStatus() != timeSet)
+    return;  // NTP 未校准前不计算，避免 1970 年越界
+  const int y = year(), m = month(), d = day();
+  if (y == lastLunarYear && m == lastLunarMonth && d == lastLunarDay)
+    return;  // 同一天算一次即可
 
-  unsigned long nowMs = millis();
-  if ((long)(nowMs - td_next_attempt_ms) < 0)
-    return;
+  sdd::LunarDay ld = sdd::solarToLunar(y, m, d);
+  if (!ld.valid)
+    return;  // 超出 1901-2099 范围，保留上次快照
 
-  // The current TianAPI certificate chain is about 4.3 KiB. A 5 KiB receive
-  // buffer avoids TLS record truncation while remaining practical on ESP8266.
-  String str = HTTPS_request("apis.tianapi.com", "/lunar/index", "key=" + TD_key,
-                             "", 443, 5120);
-  mySerialPrintln("Obtaining Heavenly Stems and Earthly Branches information");
-  if (str == "0" || str.length() == 0)
-  {
-    scheduleTianApiFailure("TianAPI request failed; preserving previous lunar display");
-    return;
-  }
+  TD_lunardate_year = String(ld.lunarYear);
+  TD_lunardate_month = String(ld.lunarMonth);
+  TD_year = String(ld.ganZhiYear);
+  TD_month = String(ld.ganZhiMonth);
+  TD_day = String(ld.ganZhiDay);
+  TD_animal = full_zodiac(String(ld.zodiac));
+  // 屏幕只用 lubarmonth 判断是否闰月（startsWith("闰")），这里按原口径填
+  TD_lubarmonth = String(ld.leap ? "闰" : "") + String(ld.lunarMonth) + "月";
+  TD_lunarday = String(sdd::lunarDayText(ld.lunarDay));
+  TD_jieqi = String(ld.solarTerm ? ld.solarTerm : "");
 
-  DynamicJsonDocument doc(2048);
-  const DeserializationError jsonError = deserializeJson(doc, str);
-  if (jsonError)
-  {
-    mySerialPrint("Invalid TianAPI JSON: ");
-    mySerialPrintln(jsonError.c_str());
-    scheduleTianApiFailure("TianAPI JSON rejected; preserving previous lunar display");
-    return;
-  }
-
-  JsonObjectConst response = doc.as<JsonObjectConst>();
-  const int tdCode = response["code"] | -1;
-  JsonObjectConst result = response["result"].as<JsonObjectConst>();
-  if (tdCode != 200 || result.isNull())
-  {
-    mySerialPrint("TianAPI business error, code=");
-    mySerialPrintln(tdCode);
-    scheduleTianApiFailure("TianAPI result rejected; preserving previous lunar display");
-    return;
-  }
-
-  // Parse into temporary values. A partial response must never replace a
-  // complete, previously displayed lunar snapshot.
-  String nextGregorianDate;
-  String nextLunarDate;
-  String nextYear;
-  String nextMonth;
-  String nextDay;
-  String nextAnimal;
-  String nextLunarMonthName;
-  String nextLunarDayName;
-  String nextSolarTerm;
-  const bool fieldsValid =
-      readRequiredJsonString(result, "gregoriandate", nextGregorianDate) &&
-      readRequiredJsonString(result, "lunardate", nextLunarDate) &&
-      readRequiredJsonString(result, "tiangandizhiyear", nextYear) &&
-      readRequiredJsonString(result, "tiangandizhimonth", nextMonth) &&
-      readRequiredJsonString(result, "tiangandizhiday", nextDay) &&
-      readRequiredJsonString(result, "shengxiao", nextAnimal) &&
-      readRequiredJsonString(result, "lubarmonth", nextLunarMonthName) &&
-      readRequiredJsonString(result, "lunarday", nextLunarDayName) &&
-      readOptionalJsonText(result, "jieqi", nextSolarTerm);
-  if (!fieldsValid)
-  {
-    scheduleTianApiFailure("TianAPI response is incomplete; preserving previous lunar display");
-    return;
-  }
-
-  String nextLunarYear;
-  String nextLunarMonth;
-  String nextLunarDay;
-  if (!sdd::isValidApiDate(nextGregorianDate.c_str()) ||
-      !sdd::isValidApiDate(nextLunarDate.c_str()))
-  {
-    scheduleTianApiFailure("TianAPI dates are malformed; preserving previous lunar display");
-    return;
-  }
-  splitDate(nextLunarDate, nextLunarYear, nextLunarMonth, nextLunarDay);
-
-  TD_lunardate_year = nextLunarYear;
-  TD_lunardate_month = nextLunarMonth;
-  TD_year = nextYear;
-  TD_month = nextMonth;
-  TD_day = nextDay;
-  TD_animal = full_zodiac(nextAnimal);
-  TD_lubarmonth = nextLunarMonthName;
-  TD_lunarday = nextLunarDayName;
-  TD_jieqi = nextSolarTerm;
-  td_consecutive_failures = 0;
-  td_next_attempt_ms = millis() + TD_SUCCESS_RETRY_MS;
+  lastLunarYear = y; lastLunarMonth = m; lastLunarDay = d;
   lunarSnapshotRevision++;
-  mySerialPrintln("TianAPI lunar snapshot updated");
+  mySerialPrintln("Local lunar snapshot updated");
 }
 
 constexpr size_t WEATHER_BANNER_COUNT = 6;
@@ -1639,8 +1492,7 @@ bool hasCompleteLunarSnapshot()
 
 String lunarUnavailableText()
 {
-  if (!isValidTianApiKey(TD_key))
-    return "农历未开";
+  // 本地农历无需 key；仅 NTP 未校准时尚无快照
   return "农历未存";
 }
 
@@ -1871,6 +1723,8 @@ bool weatherData(const String &cityDZ, const String &dataSK, const String &dataF
   // mySerialPrintln(scrollText[0]);
 
   clk.unloadFont();
+  // 供网页后台显示：保存天气快照
+  webNoteWeather(temperatureText, humidityText, liveWeather, cityName);
   return true;
 }
 
@@ -2238,7 +2092,7 @@ void sendNTPpacket(IPAddress &address)
 void cycle_brightness(Button2 &btn)
 {
   (void)btn;
-  static const uint8_t levels[] = {25, 50, 75, 100};
+  static const uint8_t levels[] = {64, 128, 191, 255};
   uint8_t next = levels[0];
   for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++)
   {
@@ -2303,7 +2157,8 @@ void WIFI_reflash_All()
       else if (wifiWakeStartedAt != 0 && millis() - wifiWakeStartedAt >= WIFI_CONNECT_TIMEOUT_MS)
       {
         mySerialPrintln("WIFI reconnect timed out; keeping cached display");
-        closeWifi();
+        // 网页后台不休眠 WiFi，仅重置唤醒计时避免刷屏
+        wifiWakeStartedAt = 0;
       }
       break;
     case NetworkRefreshStage::SyncTime:
@@ -2319,7 +2174,7 @@ void WIFI_reflash_All()
       networkRefreshStage = NetworkRefreshStage::Finish;
       break;
     case NetworkRefreshStage::Finish:
-      closeWifi();
+      // 网页后台保持 WiFi 常连，不休眠
       break;
     case NetworkRefreshStage::Idle:
       break;
@@ -2378,6 +2233,19 @@ void setup()
   DHT_img_flag = EEPROM.read(DHT_addr) == 1 ? 1 : 0;
 #endif
   readTDKeyfromEEP();
+  // 亮度单位从 0-100 升级到 0-255：首次启动按满量程等比换算旧值，
+  // 避免刷机后亮度突变；标记 166 位于定时亮度(162-165)之后，未占用。
+  constexpr int BrightnessScaleDoneAddr = 166;
+  if (EEPROM.read(BrightnessScaleDoneAddr) != 0xA5)
+  {
+    int oldBrightness = EEPROM.read(BL_addr);
+    int scaled = (oldBrightness >= 0 && oldBrightness <= 100)
+                     ? (oldBrightness * 255 + 50) / 100
+                     : 128; // 未初始化的 EEPROM 用新默认值
+    EEPROM.write(BL_addr, constrain(scaled, 0, 255));
+    EEPROM.write(BrightnessScaleDoneAddr, 0xA5);
+    EEPROM.commit();
+  }
   // 从eeprom读取背光亮度设置
   if (sdd::isValidBrightness(EEPROM.read(BL_addr)))
     LCD_BL_PWM = EEPROM.read(BL_addr);
@@ -2470,11 +2338,7 @@ void setup()
     IndoorTem();
 #endif
 
-  // WiFi.forceSleepBegin(); // wifi off
-
-  // mySerialPrintln("WIFI休眠......");
-  // Wifi_en = 0;
-  closeWifi();
+  // 网页后台需要 WiFi 常连，不调用 closeWifi()（保留连接）
   reflash_time.setInterval(300); // 设置所需间隔 100毫秒
   reflash_time.onRun(reflashTime);
 
@@ -2487,6 +2351,10 @@ void setup()
   reflash_Animate.setInterval(TMS / 10); // 设置帧率
   reflash_Animate.onRun(refresh_AnimatedImage);
   controller.run();
+
+  // 网页管理后台：WiFi 保持常连，服务启动在 80 端口
+  webAdminBegin();
+  webApplyBrightness();
 }
 
 const uint8_t *Animate_value; // 指向关键帧的指针
@@ -2514,4 +2382,23 @@ void loop()
   WIFI_reflash_All();      // WIFI应用
   Serial_set();            // 串口响应
   Button_sw1.loop();       // 按钮轮询
+  webAdminLoop();          // 网页管理后台
+  webApplyBrightness();    // 定时亮度（按当前小时应用）
+}
+
+// 网页后台模块实现（依赖上方全部全局变量与函数，故放在文件末尾）
+#include "web_admin.h"
+
+// 天气快照写入（供网页状态页显示）
+void webNoteWeather(const String &temp, const String &hum, const String &txt, const String &city)
+{
+  webWeatherTemp = temp;
+  // 天气接口的湿度文本自带 %（如 "28%"），网页模板会再拼一个 %，
+  // 这里先去掉尾部 %，避免显示成 "28%%"
+  String cleanHum = hum;
+  cleanHum.trim();
+  if (cleanHum.endsWith("%")) cleanHum.remove(cleanHum.length() - 1);
+  webWeatherHumidity = cleanHum;
+  webWeatherText = txt;
+  webWeatherCity = city;
 }

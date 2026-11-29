@@ -3,7 +3,7 @@
 
 // Feature switches (0 = disabled).
 #ifndef ANIMATION_CHOICE
-#define ANIMATION_CHOICE 3  // 1: astronaut, 2: Hu Tao, 3: Hatsune Miku
+#define ANIMATION_CHOICE 1  // 1: astronaut(太空人), 2: Hu Tao, 3: Hatsune Miku
 #endif
 #ifndef WEB_CONFIG_ENABLED
 #define WEB_CONFIG_ENABLED 1
@@ -31,9 +31,5 @@
 #define CONFIG_PORTAL_TIMEOUT_SECONDS 180
 #define WEATHER_HTTP_TIMEOUT_MS 10000
 #define DEFAULT_WEATHER_INTERVAL_MINUTES 10
-
-// Optional TianAPI leaf-certificate SHA-1 pin. When empty, firmware validates
-// the server against the bundled DigiCert Global Root G2 trust anchor.
-#define TIANAPI_TLS_FINGERPRINT ""
 
 #endif

@@ -20,7 +20,7 @@ enum class AqiLevel : uint8_t {
 };
 
 constexpr bool isValidBrightness(int value) {
-  return value >= 0 && value <= 100;
+  return value >= 0 && value <= 255;
 }
 
 constexpr bool isValidRotation(int value) {
@@ -122,12 +122,14 @@ constexpr int nextBannerOffset(int currentOffset, int maximumOffset, int step) {
                                                        : maximumOffset);
 }
 
+// 亮度 0-255：数值越大 PWM 占空比越小（低电平点亮接法时即越亮）
+// 保持与原 0-100 相同的映射方向，仅把满量程从 100 改为 255
 constexpr uint16_t brightnessToPwm(int brightness) {
   return brightness <= 0
              ? 1023
-             : (brightness >= 100
+             : (brightness >= 255
                     ? 0
-                    : static_cast<uint16_t>((100 - brightness) * 1023L / 100L));
+                    : static_cast<uint16_t>((255 - brightness) * 1023L / 255L));
 }
 
 constexpr uint8_t temperatureBarWidth(int temperatureCelsius) {
