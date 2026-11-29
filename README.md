@@ -108,6 +108,28 @@
 
 页面每 15 秒自动刷新状态，也可手动点「刷新运行状态」。后端路由为 `/`、`/api/status`、`/api/set`、`/api/plan`、`/api/act`。城市名搜索使用浏览器加载中国天气网 `city.js` 后在本地匹配，不经过设备，也不需要额外 API key。
 
+#### 界面截图
+
+以下为真机浏览器实际访问的后台页面。截图时设备仍是旧固件（页面顶部显示 `SDD V2.1.0`），布局和操作项与 WebHubClock 2.1.0 一致。
+
+![网页管理后台完整页面](docs/screenshots/web-admin-full.png)
+
+运行状态（可手动刷新）：
+
+![运行状态](docs/screenshots/web-admin-status.png)
+
+显示设置（含城市名搜索、动画选择、四组触摸亮度）：
+
+![显示设置](docs/screenshots/web-admin-settings.png)
+
+定时亮度（支持跨午夜）：
+
+![定时亮度](docs/screenshots/web-admin-schedule.png)
+
+快捷操作：
+
+![快捷操作](docs/screenshots/web-admin-actions.png)
+
 亮度范围统一为 **0–255，数值越大越亮**。从旧版 0–100 升级时，首次启动会自动按比例换算（例如 50 → 128），定时亮度的旧设置同样换算；刷机后无需手动重设。
 
 ## 数据源与安全边界
