@@ -1,6 +1,6 @@
 # SmallDesktopDisplay
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 1.5.3（本地定制版）**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 2.0.0（本地定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
 本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_PIO](https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO)（私有），在开源版本基础上做了以下定制：
 
@@ -81,9 +81,9 @@
 
 云端编译的固件发布在：
 
-**https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO/releases/tag/latest**
+**https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO/releases/tag/2.0.0**
 
-- 文件名：`SmallDesktopDisplay_V1.5.3_brightness0-255_local-lunar_0x0.bin`
+- 文件名：`SmallDesktopDisplay_V2.0.0_brightness0-255_local-lunar_0x0.bin`
 - 附带 `SHA256SUMS.txt`，下载后可核对完整性
 - 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
 - 烧录到 **0x0** 地址，**不要勾选“全片擦除”**，否则 WiFi 配置和定时亮度设置会丢失；无需重新配网

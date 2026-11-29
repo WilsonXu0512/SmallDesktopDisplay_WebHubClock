@@ -1,7 +1,8 @@
 name: Build & Release Firmware
 
 # 每次推送 main、打 v* 版本标签，或手动触发时：
-# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 Release。
+# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.0.0 Release。
+# 升级版本时，需同步修改下方 BIN 文件名、tag_name 和 name 三处版本号。
 on:
   push:
     branches: [main]
@@ -39,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
-          BIN="SmallDesktopDisplay_V1.5.3_brightness0-255_local-lunar_0x0.bin"
+          BIN="SmallDesktopDisplay_V2.0.0_brightness0-255_local-lunar_0x0.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt
@@ -54,10 +55,10 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '最新编译固件 (latest)' }}
+          tag_name: '2.0.0'
+          name: 'SmallDesktopDisplay 2.0.0'
           body: |
-            由 GitHub Actions 从 main 分支源码自动编译。
+            SmallDesktopDisplay 2.0.0，由 GitHub Actions 从 main 分支源码自动编译。
 
             **功能**：网页管理后台 / WiFi 常连 / 定时亮度 / 本地农历（无需 key）/ 太空人动画
             **本次修复**：保存设置后屏幕不刷新、亮度范围改为 0-255、网页湿度双百分号

@@ -4,7 +4,7 @@
 
 ## 直接使用便携包
 
-1. 解压 `SmallDesktopDisplaySimulator-1.5.3-windows-x64.zip`，不要只单独复制 EXE。
+1. 解压 `SmallDesktopDisplaySimulator-2.0.0-windows-x64.zip`，不要只单独复制 EXE。
 2. 双击 `SmallDesktopDisplaySimulator.exe`。
 3. 用右侧按钮切换场景、亮度、方向、动画、DHT、温度、湿度与 AQI。
 
