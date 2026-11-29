@@ -2333,11 +2333,14 @@ void setup()
   readwificonfig(); // 读取存储的wifi信息
   // 长按触摸请求的配网：即使旧 WiFi 仍然可用，也先打开配网门户。
   // Webconfig() 内部会清除标志；门户超时退出后继续走下面的正常连接流程。
+  // SmartConfig 编译模式没有 Webconfig()，此时忽略该标志。
+#if WM_EN
   if (EEPROM.read(ConfigPortalRequest_addr) == CONFIG_PORTAL_REQUEST)
   {
     Web_win();
     Webconfig();
   }
+#endif
   mySerialPrint("Connecting to WIFI");
   mySerialPrintln(wificonf.stassid);
   WiFi.begin(wificonf.stassid, wificonf.stapsw);
