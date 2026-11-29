@@ -102,7 +102,7 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 .smsg.bad{color:#ea4335}
 .hint{font-size:11px;color:#999;margin-top:4px}
 </style></head><body><div class="wrap">
-<h1>桌面天气时钟</h1><div class="sub" id="ver">SmallDesktopDisplay</div>
+<h1>桌面天气时钟</h1><div class="sub" id="ver">WebHubClock</div>
 
 <div class="card"><h2>运行状态 <button onclick="refreshStatus()" style="float:right;margin:-4px 0 0 0">刷新运行状态</button></h2><div class="st" id="status">加载中…</div>
 <div class="hint" id="winfo"></div><div class="hint" id="statusmsg"></div></div>
@@ -153,7 +153,7 @@ function $(id){return document.getElementById(id)}
 function say(t){$('msg').textContent=t;setTimeout(function(){$('msg').textContent=''},4000)}
 function load(cb){
  fetch('/api/status').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{
-  $('ver').textContent='SmallDesktopDisplay '+d.version+' · IP '+d.ip;
+  $('ver').textContent='WebHubClock '+d.version+' · IP '+d.ip;
   $('status').innerHTML=
    '<div>WiFi <b>'+d.wifi+'</b></div>'+
    '<div>运行 <b>'+d.uptime+'</b></div>'+

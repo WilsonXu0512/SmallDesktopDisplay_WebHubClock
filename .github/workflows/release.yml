@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
-          BIN="SmallDesktopDisplay_V2.1.0_web-admin-city-search_0x0.bin"
+          BIN="WebHubClock_V2.1.0_web-admin-city-search_0x0.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt
@@ -56,9 +56,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: '2.1.0'
-          name: 'SmallDesktopDisplay 2.1.0'
+          name: 'WebHubClock 2.1.0'
           body: |
-            SmallDesktopDisplay 2.1.0，由 GitHub Actions 从 main 分支源码自动编译。
+            WebHubClock 2.1.0（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。
 
             **新增**：网页后台城市名搜索 / 动画可选并持久化 / 日期横幅显示本机 IP /
             网页可配四组触摸亮度 / 运行状态手动刷新按钮 / 保存成功与失败提示 /

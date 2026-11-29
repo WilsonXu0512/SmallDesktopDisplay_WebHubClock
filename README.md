@@ -1,8 +1,8 @@
-# SmallDesktopDisplay
+# SmallDesktopDisplay_WebHubClock
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 2.1.0（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.1.0（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
-本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 与 [SmallDesktopDisplay_PIO](github.com/KittenCN/SmallDesktopDisplay_PIO)修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_PIO](https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO)，在开源版本基础上做了以下定制：
+本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 与 [SmallDesktopDisplay_PIO](https://github.com/KittenCN/SmallDesktopDisplay_PIO) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_WebHubClock](https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock)，在开源版本基础上做了以下定制：
 
 - **加入网页管理后台**：浏览器直接改亮度、方向、城市、刷新间隔、定时亮度、动画和四组触摸亮度；支持按城市名搜索、手动刷新状态、保存结果反馈与快捷操作
 - **WiFi 常连**：不再在请求结束后关闭射频，后台随时可访问
@@ -85,9 +85,9 @@
 
 云端编译的固件发布在：
 
-**https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO/releases/tag/2.1.0**
+**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.1.0**
 
-- 文件名：`SmallDesktopDisplay_V2.1.0_web-admin-city-search_0x0.bin`
+- 文件名：`WebHubClock_V2.1.0_web-admin-city-search_0x0.bin`
 - 附带 `SHA256SUMS.txt`，下载后可核对完整性
 - 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
 - 2.1.0 相对 2.0.0 的新增与修复见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.1.0 章节

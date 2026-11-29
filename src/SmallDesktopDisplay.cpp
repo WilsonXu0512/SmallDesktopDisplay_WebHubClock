@@ -48,7 +48,7 @@
 #include "core/DisplayLogic.h"       //纯逻辑与边界校验
 #include "core/LunarCalendar.h"      //离线农历（干支/生肖/节气），无需 API key
 
-#define Version "SDD V2.1.0"
+#define Version "WebHubClock V2.1.0"
 /* *****************************************************************
  *  配置使能位
  * *****************************************************************/
