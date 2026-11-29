@@ -48,7 +48,7 @@
 #include "core/DisplayLogic.h"       //纯逻辑与边界校验
 #include "core/LunarCalendar.h"      //离线农历（干支/生肖/节气），无需 API key
 
-#define Version "SDD V2.0.0"
+#define Version "SDD V2.1.0"
 /* *****************************************************************
  *  配置使能位
  * *****************************************************************/
@@ -178,6 +178,40 @@ constexpr size_t STORED_PSK_BYTES = 64;
 constexpr int WifiMagic_addr = 126;
 constexpr int WifiVersion_addr = 127;
 constexpr int WifiCrc_addr = 128;
+// 长按触摸只请求进入配网门户，不清除已保存的 WiFi 凭据（169 位于动画选择 168 之后）
+constexpr int ConfigPortalRequest_addr = 169;
+constexpr uint8_t CONFIG_PORTAL_REQUEST = 0xA5;
+// 触摸四档亮度：170-173 存值，174 存配置位(bit0..3)，175 存初始化标记
+constexpr int TouchLevelBase_addr = 170;
+constexpr int TouchLevelMask_addr = 174;
+constexpr int TouchLevelInit_addr = 175;
+constexpr uint8_t TOUCH_LEVEL_MAGIC = 0xA5;
+constexpr size_t TOUCH_LEVEL_COUNT = 4;
+uint8_t touchLevels[TOUCH_LEVEL_COUNT] = {5, 55, 105, 155};
+uint8_t touchLevelMask = 0x0F;
+uint8_t touchLevelIndex = 0;
+
+void loadTouchLevels()
+{
+  if (EEPROM.read(TouchLevelInit_addr) != TOUCH_LEVEL_MAGIC)
+  {
+    // 首次运行：沿用原先前四档作为默认值
+    for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
+      EEPROM.write(TouchLevelBase_addr + i, touchLevels[i]);
+    EEPROM.write(TouchLevelMask_addr, touchLevelMask);
+    EEPROM.write(TouchLevelInit_addr, TOUCH_LEVEL_MAGIC);
+    EEPROM.commit();
+    return;
+  }
+  touchLevelMask = EEPROM.read(TouchLevelMask_addr);
+  for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
+  {
+    const int v = EEPROM.read(TouchLevelBase_addr + i);
+    touchLevels[i] = sdd::isValidBrightness(v) ? static_cast<uint8_t>(v)
+                                               : static_cast<uint8_t>(LCD_BL_PWM);
+  }
+}
+
 constexpr uint8_t WIFI_CONFIG_MAGIC = 0xA5;
 constexpr uint8_t WIFI_CONFIG_VERSION = 1;
 
@@ -1069,7 +1103,18 @@ void Webconfig()
   bool res;
   // res = wm.autoConnect(); // auto generated AP name from chipid
   String apName = "SmallDisplay-" + String(ESP.getChipId(), HEX);
-  res = wm.autoConnect(apName.c_str());
+  if (EEPROM.read(ConfigPortalRequest_addr) == CONFIG_PORTAL_REQUEST)
+  {
+    // 长按触摸请求的配网：强制打开门户，但保留已保存的 WiFi 凭据。
+    EEPROM.write(ConfigPortalRequest_addr, 0);
+    EEPROM.commit();
+    mySerialPrintln("Config portal requested by long-press; WiFi credentials kept");
+    res = wm.startConfigPortal(apName.c_str());
+  }
+  else
+  {
+    res = wm.autoConnect(apName.c_str());
+  }
   //  res = wm.autoConnect("AutoConnectAP","password"); // password protected ap
 
   if (!res)
@@ -1476,7 +1521,8 @@ void getTD()
 }
 
 constexpr size_t WEATHER_BANNER_COUNT = 6;
-constexpr size_t CALENDAR_BANNER_COUNT = 5;
+// 日期侧与天气侧条数一致：公历 / 月日星期 / 农历 / 农历月日 / 干支节气 / 本机IP
+constexpr size_t CALENDAR_BANNER_COUNT = 6;
 String scrollText[WEATHER_BANNER_COUNT] = {"WEATHER WAIT"};
 String strTDDate[CALENDAR_BANNER_COUNT];
 size_t currentIndex = 0;
@@ -1825,13 +1871,16 @@ int calendarTextMonth = -1;
 int calendarTextDay = -1;
 int calendarTextTimeStatus = -1;
 uint32_t renderedLunarSnapshotRevision = UINT32_MAX;
+String calendarBannerIp = "";
 
 void updateCalendarBannerText(bool force)
 {
   const int currentTimeStatus = static_cast<int>(timeStatus());
   const bool dateChanged = year() != calendarTextYear || month() != calendarTextMonth ||
                            day() != calendarTextDay;
-  if (!force && !dateChanged && currentTimeStatus == calendarTextTimeStatus &&
+  const String currentIp = WiFi.localIP().toString(); // 本机IP作为日期侧第6条滚动内容
+  const bool ipChanged = currentIp != calendarBannerIp;
+  if (!force && !dateChanged && !ipChanged && currentTimeStatus == calendarTextTimeStatus &&
       renderedLunarSnapshotRevision == lunarSnapshotRevision)
     return;
 
@@ -1840,6 +1889,7 @@ void updateCalendarBannerText(bool force)
   calendarTextDay = day();
   calendarTextTimeStatus = currentTimeStatus;
   renderedLunarSnapshotRevision = lunarSnapshotRevision;
+  calendarBannerIp = currentIp;
 
   if (timeStatus() == timeSet)
   {
@@ -1859,6 +1909,7 @@ void updateCalendarBannerText(bool force)
                             : lunarUnavailableText();
   strTDDate[3] = "";
   strTDDate[4] = "";
+  strTDDate[5] = currentIp;
   if (lunarReady)
   {
     // Use the numeric month from lunardate so 正/腊/闰 glyph omissions in the
@@ -1884,8 +1935,10 @@ void digitalClockDisplay(int reflash_en = 0)
   // 小时刷新
   if ((now_hour != Hour_sign) || (reflash_en == 1))
   {
-    drawLineFont(20, timeY, now_hour / 10, 3, SD_FONT_WHITE);
-    drawLineFont(60, timeY, now_hour % 10, 3, SD_FONT_WHITE);
+    // 小时两位整体左移 5px：末位右边缘 55+36=91，到分钟首位 101 空 10px。
+    // 分钟(101/141)与秒(182/202)坐标保持不变。
+    drawLineFont(15, timeY, now_hour / 10, 3, SD_FONT_WHITE);
+    drawLineFont(55, timeY, now_hour % 10, 3, SD_FONT_WHITE);
     Hour_sign = now_hour;
     if (Wifi_en == 1 && WiFi.status() == WL_CONNECTED)
       getTD();
@@ -2092,34 +2145,29 @@ void sendNTPpacket(IPAddress &address)
 void cycle_brightness(Button2 &btn)
 {
   (void)btn;
-  static const uint8_t levels[] = {64, 128, 191, 255};
-  uint8_t next = levels[0];
-  for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++)
-  {
-    if (LCD_BL_PWM < levels[i])
-    {
-      next = levels[i];
-      break;
-    }
-  }
+  // 固定四组循环，数值由网页后台写入；每组空着时保存为当时的屏幕亮度。
+  touchLevelIndex = static_cast<uint8_t>((touchLevelIndex + 1) % TOUCH_LEVEL_COUNT);
+  const uint8_t next = touchLevels[touchLevelIndex];
   applyBacklight(next);
+  LCD_BL_PWM = next;
   EEPROM.write(BL_addr, next);
   EEPROM.commit();
-  mySerialPrint("Brightness: ");
+  mySerialPrint("Brightness level ");
+  mySerialPrint(touchLevelIndex + 1);
+  mySerialPrint(": ");
   mySerialPrintln(next);
 }
 
 void wifi_reset(Button2 &btn)
 {
   (void)btn;
-#if WM_EN
-  wm.resetSettings();
-#else
-  WiFi.disconnect(true);
-#endif
-  deletewificonfig();
+  // 长按不再直接清除 WiFi 配置（此前 200ms 默认阈值导致误触后丢配置重启）。
+  // 只写入“请求配网”标志并重启；启动时由 Webconfig() 打开配网门户，
+  // 已保存的 SSID/密码保持不动。要彻底清配置请用网页后台的“重置 WiFi”按钮。
+  EEPROM.write(ConfigPortalRequest_addr, CONFIG_PORTAL_REQUEST);
+  EEPROM.commit();
   delay(10);
-  mySerialPrintln("Reset WiFi successfully");
+  mySerialPrintln("Config portal requested; WiFi settings kept");
   ESP.restart();
 }
 
@@ -2222,6 +2270,8 @@ void Supervisor_controller()
 void setup()
 {
   Button_sw1.setClickHandler(cycle_brightness);
+  // Button2 默认长按仅 200ms，正常触摸极易误触发配网；改为 2 秒。
+  Button_sw1.setLongClickTime(2000);
   Button_sw1.setLongClickHandler(wifi_reset);
   Serial.begin(115200);
   EEPROM.begin(1024);
@@ -2249,11 +2299,27 @@ void setup()
   // 从eeprom读取背光亮度设置
   if (sdd::isValidBrightness(EEPROM.read(BL_addr)))
     LCD_BL_PWM = EEPROM.read(BL_addr);
+  // 读取网页配置的四档触摸亮度，并从与当前亮度相同的档位起步
+  loadTouchLevels();
+  for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
+  {
+    if (touchLevels[i] == LCD_BL_PWM)
+    {
+      touchLevelIndex = static_cast<uint8_t>(i);
+      break;
+    }
+  }
   // 从eeprom读取屏幕方向设置
   if (sdd::isValidRotation(EEPROM.read(Ro_addr)))
     LCD_Rotation = EEPROM.read(Ro_addr);
   if (sdd::isValidWeatherInterval(EEPROM.read(WeatherInterval_addr)))
     weatherUpdateIntervalMinutes = EEPROM.read(WeatherInterval_addr);
+  // 读取网页后台保存的动画选择（168 位于定时亮度迁移标记 167 之后）
+  {
+    int anim = EEPROM.read(168);
+    if (anim < 0 || anim > 3) anim = ANIMATION_CHOICE;
+    setAnimation(static_cast<uint8_t>(anim));
+  }
 
   pinMode(LCD_BL_PIN, OUTPUT);
   applyBacklight(LCD_BL_PWM);
@@ -2265,6 +2331,13 @@ void setup()
   tft.setTextColor(TFT_BLACK, bgColor);
 
   readwificonfig(); // 读取存储的wifi信息
+  // 长按触摸请求的配网：即使旧 WiFi 仍然可用，也先打开配网门户。
+  // Webconfig() 内部会清除标志；门户超时退出后继续走下面的正常连接流程。
+  if (EEPROM.read(ConfigPortalRequest_addr) == CONFIG_PORTAL_REQUEST)
+  {
+    Web_win();
+    Webconfig();
+  }
   mySerialPrint("Connecting to WIFI");
   mySerialPrintln(wificonf.stassid);
   WiFi.begin(wificonf.stassid, wificonf.stapsw);
@@ -2361,18 +2434,17 @@ const uint8_t *Animate_value; // 指向关键帧的指针
 uint32_t Animate_size;        // 指向关键帧大小的指针
 void refresh_AnimatedImage()
 {
-#if Animate_Choice
-  if (DHT_img_flag == 0)
+  // 动画选择在运行时决定（网页后台可改），因此不再用编译期开关。
+  if (getAnimation() == 0 || DHT_img_flag != 0)
+    return;
+  if (millis() - Amimate_reflash_Time > 100) // x ms切换一次
   {
-    if (millis() - Amimate_reflash_Time > 100) // x ms切换一次
-    {
-      Amimate_reflash_Time = millis();
-      imgAnim(&Animate_value, &Animate_size);
-      TJpgDec.drawJpg(160, 160, Animate_value, Animate_size);
-      // TJpgDec.drawJpg(160, 160, Animate_value, sizeof(Animate_value));
-    }
+    Amimate_reflash_Time = millis();
+    imgAnim(&Animate_value, &Animate_size);
+    if (Animate_value == nullptr || Animate_size == 0)
+      return;
+    TJpgDec.drawJpg(160, 160, Animate_value, Animate_size);
   }
-#endif
 }
 
 void loop()

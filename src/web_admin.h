@@ -11,6 +11,7 @@ constexpr int PlanFlag_addr = 162;   // 0=关闭 1=开启
 constexpr int PlanStart_addr = 163;  // 起始小时 0-23
 constexpr int PlanEnd_addr = 164;    // 结束小时 0-23
 constexpr int PlanValue_addr = 165;  // 定时亮度 0-255
+constexpr int Animation_addr = 168;  // 动画选择 0=关闭 1=太空人 2=胡桃 3=初音未来
 
 int planLightFlag = 0;
 int planLightStart = 23;
@@ -97,12 +98,14 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 .st div{background:#f8f9fa;padding:8px;border-radius:6px}
 .st b{color:#1a73e8}
 .msg{font-size:13px;min-height:18px;margin-top:8px;color:#34a853}
+.smsg{display:inline-block;font-size:13px;margin-left:6px;color:#34a853;vertical-align:middle}
+.smsg.bad{color:#ea4335}
 .hint{font-size:11px;color:#999;margin-top:4px}
 </style></head><body><div class="wrap">
 <h1>桌面天气时钟</h1><div class="sub" id="ver">SmallDesktopDisplay</div>
 
-<div class="card"><h2>运行状态</h2><div class="st" id="status">加载中…</div>
-<div class="hint" id="winfo"></div></div>
+<div class="card"><h2>运行状态 <button onclick="refreshStatus()" style="float:right;margin:-4px 0 0 0">刷新运行状态</button></h2><div class="st" id="status">加载中…</div>
+<div class="hint" id="winfo"></div><div class="hint" id="statusmsg"></div></div>
 
 <div class="card"><h2>显示设置</h2>
 <div class="grid">
@@ -110,8 +113,16 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 <div><label>显示方向</label><select id="r"><option value="0">USB朝下</option><option value="1">USB朝右</option><option value="2">USB朝上</option><option value="3">USB朝左</option></select></div>
 <div><label>城市代码 9位</label><input id="c" type="number" min="101000000" max="101999999"></div>
 <div><label>天气刷新 1-60分钟</label><input id="t" type="number" min="1" max="60"></div>
+<div><label>动画</label><select id="an"><option value="0">关闭</option><option value="1">太空人</option><option value="2">胡桃</option><option value="3">初音未来</option></select></div>
+<div><label>触摸亮度 第1组 0-255（留空=屏幕亮度）</label><input id="l0" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
+<div><label>触摸亮度 第2组 0-255（留空=屏幕亮度）</label><input id="l1" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
+<div><label>触摸亮度 第3组 0-255（留空=屏幕亮度）</label><input id="l2" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
+<div><label>触摸亮度 第4组 0-255（留空=屏幕亮度）</label><input id="l3" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
+<div><label>不知道城市代码？输入城市名搜索</label><div class="row"><input id="cn" placeholder="如：北京" style="flex:1"><button onclick="searchCity()">搜索</button></div></div>
 </div>
-<div class="row"><button onclick="saveCfg()">保存设置</button></div>
+<div class="hint" id="cresult"></div>
+<div class="hint">触摸按键每点一次依次切到第1→4组亮度并循环；留空的组在保存时按当前“屏幕亮度”写入。</div>
+<div class="row"><button onclick="saveCfg()">保存设置</button><span class="smsg" id="cfgmsg"></span></div>
 </div>
 
 <div class="card"><h2>定时亮度</h2>
@@ -122,7 +133,7 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 <div><label>结束小时 0-23</label><input id="pe" type="number" min="0" max="23"></div>
 </div>
 <div class="hint">开始大于结束即跨午夜，如 23 到 7 表示晚11点到早7点降亮度</div>
-<div class="row"><button onclick="savePlan()">保存定时</button></div>
+<div class="row"><button onclick="savePlan()">保存定时</button><span class="smsg" id="planmsg"></span></div>
 </div>
 
 <div class="card"><h2>快捷操作</h2>
@@ -140,8 +151,8 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 <script>
 function $(id){return document.getElementById(id)}
 function say(t){$('msg').textContent=t;setTimeout(function(){$('msg').textContent=''},4000)}
-function load(){
- fetch('/api/status').then(r=>r.json()).then(d=>{
+function load(cb){
+ fetch('/api/status').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{
   $('ver').textContent='SmallDesktopDisplay '+d.version+' · IP '+d.ip;
   $('status').innerHTML=
    '<div>WiFi <b>'+d.wifi+'</b></div>'+
@@ -150,22 +161,99 @@ function load(){
    '<div>当前亮度 <b>'+d.brightness+'</b></div>'+
    '<div>城市 <b>'+d.city+'</b></div>'+
    '<div>天气刷新 <b>'+d.interval+' 分钟</b></div>'+
-   '<div>农历 <b>本地计算（无需 key）</b></div>'+
    '<div>定时亮度 <b>'+(d.planflag?(d.planactive?'生效中':'已开启'):'关闭')+'</b></div>';
   $('winfo').textContent='天气：'+d.weather+' '+d.temp+'℃ 湿度 '+d.humidity+'% · 更新于 '+d.weather_time;
-  $('b').value=d.brightness; $('r').value=d.rotation; $('c').value=d.citynum; $('t').value=d.interval;
+  $('b').value=d.brightness; $('r').value=d.rotation; $('c').value=d.citynum; $('t').value=d.interval; $('an').value=d.animation;
+  $('l0').value=d.l0; $('l1').value=d.l1; $('l2').value=d.l2; $('l3').value=d.l3;
   $('pf').value=d.planflag; $('pv').value=d.planvalue; $('ps').value=d.planstart; $('pe').value=d.planend;
- }).catch(e=>say('状态读取失败'));
+  if(cb)cb(true);
+ }).catch(e=>{say('状态读取失败');if(cb)cb(false)});
 }
-function post(url,cb){fetch(url,{method:'POST'}).then(r=>r.text()).then(t=>{say(t);if(cb)cb()}).catch(e=>say('请求失败'))}
+function refreshStatus(){
+ $('statusmsg').textContent='正在刷新…';
+ load(function(ok){
+  var t=new Date();
+  function p2(n){return n<10?'0'+n:''+n}
+  $('statusmsg').textContent=ok?('已刷新 '+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())):'刷新失败';
+ });
+}
+function post(url,cb){
+ fetch(url,{method:'POST'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
+  .then(t=>{say(t);if(cb)cb(t)}).catch(e=>{say('请求失败');if(cb)cb(null)});
+}
+function saveResult(id,ok,detail){
+ var el=$(id);
+ el.className=ok?'smsg':'smsg bad';
+ el.textContent=ok?'保存成功':('保存失败'+(detail?'：'+detail:''));
+}
 function saveCfg(){
- var u='/api/set?b='+$('b').value+'&r='+$('r').value+'&c='+$('c').value+'&t='+$('t').value;
- post(u,load);
+ $('cfgmsg').className='smsg'; $('cfgmsg').textContent='保存中…';
+ var u='/api/set?b='+$('b').value+'&r='+$('r').value+'&c='+$('c').value+'&t='+$('t').value+'&an='+$('an').value;
+ for(var i=0;i<4;i++) u+='&l'+i+'='+encodeURIComponent($('l'+i).value);
+ post(u,function(t){
+  if(t&&t.indexOf('保存成功')>=0) saveResult('cfgmsg',true,'');
+  else saveResult('cfgmsg',false,t&&t.indexOf('保存失败')>=0?t.split('：')[1]:'');
+  load();
+ });
 }
 function savePlan(){
+ $('planmsg').className='smsg'; $('planmsg').textContent='保存中…';
  var u='/api/plan?f='+$('pf').value+'&v='+$('pv').value+'&s='+$('ps').value+'&e='+$('pe').value;
- post(u,load);
+ post(u,function(t){
+  if(t&&t.indexOf('已保存')>=0) saveResult('planmsg',true,'');
+  else saveResult('planmsg',false,t&&t.indexOf('参数错误')>=0?'参数错误':'');
+  load();
+ });
 }
+// 城市名称搜索：按需加载中国天气网的 city.js（约 380KB），在浏览器本地匹配。
+// 使用 script 标签加载可绕开跨域限制；该数据文件在浏览器带页面来源时可正常访问。
+var cityDataLoaded=false, cityDataLoading=false, citySearchPending='';
+function loadCityData(cb){
+ if(cityDataLoaded){cb();return}
+ if(cityDataLoading){citySearchPending=cb;return}
+ cityDataLoading=true;
+ $('cresult').textContent='正在加载城市列表…';
+ var s=document.createElement('script');
+ s.src='https://j.i8tq.com/weather2020/search/city.js';
+ s.onload=function(){
+  cityDataLoaded=true;cityDataLoading=false;cb();
+  if(citySearchPending){var f=citySearchPending;citySearchPending='';f()}
+ };
+ s.onerror=function(){
+  cityDataLoading=false;
+  $('cresult').textContent='城市列表加载失败，请检查设备能否访问外网，或直接填写 9 位城市代码';
+ };
+ document.head.appendChild(s);
+}
+function collectCities(obj,parts,out){
+ for(var k in obj){
+  var v=obj[k];
+  if(v && v.AREAID){
+   var seg=[];
+   for(var i=0;i<parts.length;i++){if(parts[i]!==parts[i-1])seg.push(parts[i])}
+   seg.push(k);
+   out.push({code:v.AREAID, name:seg.join(' · ')});
+  } else if(v && typeof v==='object') collectCities(v, parts.concat(k), out);
+ }
+}
+function searchCity(){
+ var q=$('cn').value.trim();
+ if(!q){$('cresult').textContent='请输入城市名称';return}
+ loadCityData(function(){
+  if(typeof city_data==='undefined'){$('cresult').textContent='城市数据未加载成功';return}
+  var all=[];collectCities(city_data,[],all);
+  var hits=all.filter(function(x){return x.name.indexOf(q)>=0 || x.code.indexOf(q)>=0});
+  if(hits.length===0){$('cresult').textContent='未找到匹配的城市，试试更短的名称';return}
+  var shown=hits.slice(0,12);
+  var html='找到 '+hits.length+' 个结果（点击填入）：<br>';
+  for(var i=0;i<shown.length;i++){
+   html+='<a href="javascript:void(0)" onclick="pickCity(\''+shown[i].code+'\')">'+shown[i].name+' ('+shown[i].code+')</a><br>';
+  }
+  if(hits.length>shown.length) html+='… 仅显示前 12 个，请输入更精确的名称';
+  $('cresult').innerHTML=html;
+ });
+}
+function pickCity(code){$('c').value=code;$('cresult').textContent='已填入城市代码 '+code+'，点“保存设置”生效';}
 function act(a){
  if(a==='wifireset'&&!confirm('重置后需重新配网，确定？'))return;
  if(a==='reboot'&&!confirm('确定重启设备？'))return;
@@ -209,6 +297,11 @@ void webHandleStatus()
   json += "\"heap\":" + String(ESP.getFreeHeap()) + ",";
   json += "\"brightness\":" + String(webInPlanWindow(hour()) ? planLightValue : LCD_BL_PWM) + ",";
   json += "\"rotation\":" + String(LCD_Rotation) + ",";
+  json += "\"animation\":" + String(getAnimation()) + ",";
+  for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
+  {
+    json += "\"l" + String(i) + "\":" + String(touchLevels[i]) + ",";
+  }
   json += "\"citynum\":" + cityNum + ",";
   json += "\"city\":\"" + webJsonEscape(webWeatherCity.length() ? webWeatherCity : cityNum) + "\",";
   json += "\"interval\":" + String(weatherUpdateIntervalMinutes) + ",";
@@ -282,6 +375,42 @@ void webHandleSet()
       updateWeatherInterval();
     }
     else { ok = false; err = "刷新间隔 1-60"; }
+  }
+  if (webServer.hasArg("an"))
+  {
+    int v = webServer.arg("an").toInt();
+    if (v >= 0 && v <= 3)
+    {
+      EEPROM.write(Animation_addr, v);
+      setAnimation(static_cast<uint8_t>(v));
+      // 切换动画时清掉右下角旧帧，避免出现残影
+      tft.fillRect(160, 160, 80, 80, TFT_BLACK);
+    }
+    else { ok = false; err = "动画选择 0-3"; }
+  }
+  // 触摸四档亮度：留空表示按本次保存的屏幕亮度写入
+  bool touchLevelsUpdated = false;
+  for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
+  {
+    const String argName = "l" + String(i);
+    if (!webServer.hasArg(argName)) continue;
+    touchLevelsUpdated = true;
+    const String raw = webServer.arg(argName);
+    const int v = raw.length() ? raw.toInt() : LCD_BL_PWM;
+    if (!sdd::isValidBrightness(v))
+    {
+      ok = false;
+      err = "触摸亮度 0-255";
+      continue;
+    }
+    touchLevels[i] = static_cast<uint8_t>(v);
+    touchLevelMask = static_cast<uint8_t>(touchLevelMask | (1U << i));
+    EEPROM.write(TouchLevelBase_addr + i, touchLevels[i]);
+  }
+  if (touchLevelsUpdated)
+  {
+    EEPROM.write(TouchLevelMask_addr, touchLevelMask);
+    EEPROM.write(TouchLevelInit_addr, TOUCH_LEVEL_MAGIC);
   }
   if (ok)
   {

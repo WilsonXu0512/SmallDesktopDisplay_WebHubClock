@@ -3,7 +3,8 @@
 
 // Feature switches (0 = disabled).
 #ifndef ANIMATION_CHOICE
-#define ANIMATION_CHOICE 1  // 1: astronaut(太空人), 2: Hu Tao, 3: Hatsune Miku
+#define ANIMATION_CHOICE 1  // 开机默认动画；所有动画都编入固件，可在网页后台切换
+                            // 0: 关闭, 1: astronaut(太空人), 2: Hu Tao, 3: Hatsune Miku
 #endif
 #ifndef WEB_CONFIG_ENABLED
 #define WEB_CONFIG_ENABLED 1

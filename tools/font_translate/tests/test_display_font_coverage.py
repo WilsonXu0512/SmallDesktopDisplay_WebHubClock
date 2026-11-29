@@ -92,9 +92,9 @@ class DisplayFontCoverageTests(unittest.TestCase):
         data = bytes(
             int(value, 16) for value in re.findall(r"0x([0-9A-Fa-f]{2})", source)
         )
-        self.assertEqual(32900, len(data))
+        self.assertEqual(32932, len(data))
         self.assertEqual(
-            "bba51ad7402e3b1fc8b0d6bdc15d64695ae888e38ab063c2fd4235b77b168b17",
+            "379eb5ed8dde097ea240a9fd0b41c6be26a2d34d5ea7bd69534244700a7baaa2",
             hashlib.sha256(data).hexdigest(),
         )
 
