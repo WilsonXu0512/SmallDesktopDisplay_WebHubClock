@@ -1,21 +1,30 @@
 # SmallDesktopDisplay
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 1.5.3**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 1.5.3（本地定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
-本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 修改，并保留了原作者及历次贡献者署名。
+本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_PIO](https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO)（私有），在开源版本基础上做了以下定制：
+
+- **网页管理后台**：浏览器直接改亮度、方向、城市、刷新间隔和定时亮度，带快捷操作
+- **WiFi 常连**：不再在请求结束后关闭射频，后台随时可访问
+- **定时亮度**：可设置时段自动降低亮度，支持跨午夜
+- **亮度范围 0–255**：数值越大越亮，旧设置启动时自动换算
+- **本地农历**：农历年月日、干支、生肖、节气全部本地计算，不需要任何 API key
+- **默认太空人动画**（`ANIMATION_CHOICE=1`）
+- **GitHub Actions 云端编译**：每次推送 main 自动编译并把 bin 发布到 Release
 
 ## 功能
 
 - 24 小时时钟、分钟与秒钟显示；NTP 成功后显示公历日期和星期。
 - 自动或手动城市代码，显示实时天气、温度、湿度、风向风力、当日高低温和天气图标。
 - 按中国 AQI 指数的六级边界显示空气质量；AQI 缺失时明确显示“未知”。
-- 可选 TianAPI 农历数据：农历年月日、天干地支、生肖和节气；轮播会自动跳过空页，失败响应不会覆盖上一份完整数据。
-- 右下角 JPEG 帧动画，内置太空人、胡桃和初音未来三套资源，也可完全关闭。
+- **本地农历**：农历年月日、天干地支、生肖和节气由固件自行推算（1901–2099 年），无需联网、无需 key、永不过期。NTP 未校时成功时显示“农历未存”，不会显示错误日期。
+- 右下角 JPEG 帧动画，内置太空人、胡桃和初音未来三套资源，默认太空人，也可完全关闭。
 - 可选 DHT11 室内温湿度显示；读数无效时保留上一帧而不绘制 `NaN`。
 - WiFiManager Web 配网，连接失败时开启限时配置门户；也可编译为 SmartConfig 模式。
-- 配置持久化：亮度、旋转、天气间隔、城市、DHT 开关、Wi-Fi 凭据和 TianAPI key。
+- **常驻网页管理后台**：运行状态、显示设置、定时亮度、快捷操作（刷新天气 / 校准时间 / 切换亮度 / 重置 WiFi / 重启设备）。
+- 配置持久化：亮度、旋转、天气间隔、城市、DHT 开关、Wi-Fi 凭据、定时亮度参数。
 - 串口配置与诊断：状态、空闲堆、最大连续堆块、碎片率、亮度、城市、方向、刷新周期、立即刷新与重启。
-- 网络请求结束后关闭 Wi-Fi 射频；重连、HTTP 和 NTP 均有明确超时。
+- 重连、HTTP 和 NTP 均有明确超时；后台页面每 15 秒自动刷新状态。
 - 天气与日期横幅按实际字体宽度分段横移；上游返回字库未覆盖字符时显示 `-`，不会静默吞字或裁掉整段尾部。
 
 ## 硬件与接线
@@ -33,25 +42,51 @@
 | 按钮 | D2 | 4 |
 | DHT11（可选） | D6 | 12 |
 
-屏幕配置为 ST7789_2、240 × 240、27 MHz SPI。按钮单击在 25% / 50% / 75% / 100% 亮度之间循环，长按清除 Wi-Fi 配置并重启。
+屏幕配置为 ST7789_2、240 × 240、27 MHz SPI。按钮单击在 **64 / 128 / 191 / 255** 四档亮度之间循环，长按清除 Wi-Fi 配置并重启。
 
-## 首次启动与配网
+## 首次启动、配网与网页后台
 
 1. 固件先读取经过边界校验的 EEPROM 配置。Wi-Fi 数据使用版本号和 CRC16 检查；旧版 32 + 64 字节布局仍可读取，并在下次成功连接后迁移。
 2. 设备尝试连接已保存的网络。默认 Web 配网模式下，失败后开启 `SmallDisplay-<芯片ID>` 配置热点。
 3. 配置门户最多开放 180 秒，可设置城市代码、亮度、天气刷新间隔、屏幕方向和可选 DHT11。
-4. 联网后依次同步 NTP、天气和可选农历数据，首次启动也会在 Wi-Fi 休眠前获取农历；默认每 10 分钟唤醒更新一次。
+4. 联网后同步 NTP 和天气；NTP 校时成功后本地计算农历。Wi-Fi 保持常连，方便随时打开后台。
 5. 城市代码填 `0` 时通过 IP 自动识别；也可填写 `101xxxxxx` 格式的 9 位 weather.com.cn 城市代码。
 
 配置门户超时或上游不可用时，设备继续以离线界面运行，不会无限卡在主循环中。
+
+### 网页管理后台
+
+连上同一个网络后，在浏览器输入设备 IP（配网成功后串口会打印）即可打开后台，无需密码。
+
+| 区域 | 内容 |
+| --- | --- |
+| 运行状态 | WiFi、运行时间、空闲内存、当前亮度、城市、天气刷新间隔、农历状态、定时亮度状态、天气快照 |
+| 显示设置 | 亮度 0–255、显示方向 0–3、9 位城市代码、天气刷新 1–60 分钟；保存后立即完整重绘屏幕 |
+| 定时亮度 | 开关、亮度 0–255、开始小时、结束小时；**开始小时大于结束小时即跨午夜**，例如 23 到 7 表示晚 11 点到早 7 点降亮度 |
+| 快捷操作 | 刷新天气、校准时间、切换亮度、重置 WiFi、重启设备（后两项有二次确认） |
+
+页面每 15 秒自动刷新状态。后端路由为 `/`、`/api/status`、`/api/set`、`/api/plan`、`/api/act`。
+
+亮度范围统一为 **0–255，数值越大越亮**。从旧版 0–100 升级时，首次启动会自动按比例换算（例如 50 → 128），定时亮度的旧设置同样换算；刷机后无需手动重设。
 
 ## 数据源与安全边界
 
 - 时间：`ntp.aliyun.com`、`ntp.tencent.com`、`pool.ntp.org`。固件验证响应来源、NTP 模式、stratum、时间范围和请求 cookie，不再接受明文 HTTP 时间降级。
 - 天气与城市：weather.com.cn 的 HTTP 接口。该接口不提供 TLS，因此天气数据没有传输完整性保证；失败或格式变化时保留已有画面。
-- 农历：`apis.tianapi.com`。需要 32 字符 API key。固件默认使用内置 DigiCert Global Root G2 验证服务器证书；`TIANAPI_TLS_FINGERPRINT` 可选填叶证书 SHA-1 指纹以覆盖为更严格的固定证书校验。两种模式都不会退回不安全 TLS。响应会先完成字段、类型和日期校验，再原子替换显示快照；节气允许为空。
-- Wi-Fi 密码和 API key 存储于 ESP8266 EEPROM 模拟区，未做静态加密；具备芯片物理访问能力的人员仍可能读取。串口日志不会输出这些秘密。
-- 配网热点当前不设密码，但使用设备唯一 SSID 且仅在连接失败时限时开放。请在可信环境中完成首次配置。
+- 农历：**完全本地计算**。万年历数据表来自 MIT 许可的 `lib/Nongli`（JADE-Jerry/nongli），干支与节气算法由本项目实现并用 `cnlunar` 交叉校验；支持 1901–2099 年。已移除原 TianAPI 网络请求、TLS 证书和 key 依赖。
+- Wi-Fi 密码存储于 ESP8266 EEPROM 模拟区，未做静态加密；具备芯片物理访问能力的人员仍可能读取。串口日志不会输出密码。**农历已不再需要 API key。**
+- 配网热点当前不设密码，但使用设备唯一 SSID 且仅在连接失败时限时开放；网页后台绑定在已连接的局域网内。请在可信环境中完成首次配置。
+
+## 固件下载（GitHub Release）
+
+云端编译的固件发布在：
+
+**https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO/releases/tag/latest**
+
+- 文件名：`SmallDesktopDisplay_V1.5.3_brightness0-255_local-lunar_0x0.bin`
+- 附带 `SHA256SUMS.txt`，下载后可核对完整性
+- 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
+- 烧录到 **0x0** 地址，**不要勾选“全片擦除”**，否则 WiFi 配置和定时亮度设置会丢失；无需重新配网
 
 ## 构建、上传与串口
 
@@ -69,7 +104,7 @@ pio device monitor -b 115200
 - `.pio/build/esp12e/firmware.elf`：符号和调试信息；
 - `.pio/build/esp12e/firmware.hex`：由 `extra_script.py` 额外生成，供需要 Intel HEX 的烧录流程使用。
 
-当前默认构建使用 41,760 B RAM（51.0%）和 907,464 B 应用分区 Flash（86.9%），`firmware.bin` 为 911,616 B。相对 1.5.2 的同工具链基线减少 5,864 B RAM 和 75,548 B Flash。CI 对默认 `firmware.bin` 设置 925,000 B 上限；新增图片、字体或依赖前仍须重新检查容量。
+当前默认构建使用 43,316 B RAM（52.9%）和 800,328 B 应用 Flash（76.6%），`firmware.bin` 为 804,480 B。相比改造前的 TianAPI + TLS 方案省下约 10% Flash。CI 对默认 `firmware.bin` 设置 925,000 B 上限；新增图片、字体或依赖前仍须重新检查容量。
 
 固件内的 JPEG 全部来自 `PROGMEM` 数组，因此项目固定使用 `lib/TJpg_Decoder_ArrayOnly`：Tiny JPEG 解码核心与上游 1.1.0 字节一致，只移除了从未使用的 LittleFS/SPIFFS/SD 文件接口。离线文件系统并不是本项目的固件功能。
 
@@ -105,7 +140,7 @@ pio test -e native_test
 
 可执行文件位于 `build\simulator\bin\Release`，便携 ZIP 位于 `build\packages`。解压便携包后双击 `SmallDesktopDisplaySimulator.exe` 即可；`SDL3.dll` 需与 EXE 保持在同一目录。完整按键、命令行和模拟边界见 [`simulator/README.md`](simulator/README.md)。
 
-模拟器用于界面与资源回归，不模拟真实 Wi-Fi、HTTP/TLS、NTP、EEPROM/SPI/DHT 时序、背光 PWM 或 ESP8266 内存压力，因此不能替代真机验收。
+模拟器用于界面与资源回归，不模拟真实 Wi-Fi、网页后台、HTTP、NTP、EEPROM/SPI/DHT 时序、背光 PWM 或 ESP8266 内存压力，因此不能替代真机验收。
 
 ## 编译选项
 
@@ -113,11 +148,12 @@ pio test -e native_test
 
 | 选项 | 默认值 | 含义 |
 | --- | ---: | --- |
-| `ANIMATION_CHOICE` | `3` | `0` 关闭，`1` 太空人，`2` 胡桃，`3` 初音未来 |
+| `ANIMATION_CHOICE` | `1` | `0` 关闭，`1` 太空人，`2` 胡桃，`3` 初音未来 |
 | `WEB_CONFIG_ENABLED` | `1` | `1` 使用 WiFiManager，`0` 使用 SmartConfig |
 | `DHT_ENABLED` | `0` | 是否编译 DHT11 室内温湿度功能 |
 | `DEFAULT_WEATHER_INTERVAL_MINUTES` | `10` | EEPROM 尚无有效值时的更新周期 |
-| `TIANAPI_TLS_FINGERPRINT` | 空 | 可选的 TianAPI 叶证书 SHA-1 指纹；空值使用内置 DigiCert 根证书验证 |
+
+网页管理后台随固件常驻开启，无单独编译开关。
 
 ## 串口命令
 
@@ -126,14 +162,14 @@ pio test -e native_test
 | 命令 | 参数/行为 |
 | --- | --- |
 | `0x00` | 输出版本、运行时间、空闲堆、Wi-Fi、城市和配置摘要 |
-| `0x01 50` | 亮度 `0-100` |
+| `0x01 128` | 亮度 `0-255`（越大越亮） |
 | `0x02 101020200` | 城市代码；`0` 为自动识别 |
 | `0x03 0` | 屏幕方向 `0-3` |
 | `0x04 10` | 天气刷新间隔 `1-60` 分钟，并持久化 |
 | `0x05` | 清除 Wi-Fi 配置并重启 |
-| `0x06 <key>` | 保存 32 字符 TianAPI key；日志不会回显 key |
+| `0x06 <key>` | 保留兼容的 TianAPI key 设置项；农历已改为本地计算，**此 key 不再生效** |
 | `0x07` | 立即执行 NTP 同步 |
-| `0x08` | 立即调度天气、NTP 和农历刷新 |
+| `0x08` | 立即调度天气和 NTP 刷新 |
 | `0x99` | 重启设备 |
 
 无效数字、越界值和附带垃圾字符的参数都会被拒绝；例如 `abc` 不会再被当成合法的 `0`。
@@ -151,6 +187,12 @@ python -B -m unittest discover -s test/host -v
 
 ```powershell
 pio test -e native_test
+```
+
+农历算法用 `cnlunar` 作为基准交叉校验，测试向量和脚本在 `tools/lunar_check/`：
+
+```powershell
+python tools/lunar_check/verify.py
 ```
 
 Windows 模拟器还提供 MSVC `/W4 /WX` 构建、真实 JPEG 解码、固定场景 RGB565 哈希和便携包自检：
@@ -175,7 +217,7 @@ pio run -e esp12e_astronaut
 pio run -e esp12e_hutao
 ```
 
-连接硬件后可去掉 `--without-testing` 并指定上传/测试串口，以实际执行 Unity 断言。发布前还应在真机检查屏幕颜色和旋转、背光、配网/重置、天气和 NTP 失败恢复、DHT、按钮，以及至少 24 小时的空闲堆和重连稳定性。本仓库的自动验证只能证明编译、纯逻辑边界和工具行为，不能替代真机验收。
+连接硬件后可去掉 `--without-testing` 并指定上传/测试串口，以实际执行 Unity 断言。发布前还应在真机检查屏幕颜色和旋转、背光、配网/重置、网页后台各项操作、定时亮度跨午夜、天气和 NTP 失败恢复、DHT、按钮，以及至少 24 小时的空闲堆和重连稳定性。本仓库的自动验证只能证明编译、纯逻辑边界和工具行为，不能替代真机验收。
 
 ## 字体与动画工具
 
@@ -186,18 +228,22 @@ pio run -e esp12e_hutao
 
 ```text
 src/SmallDesktopDisplay.cpp  主程序、显示、网络与配置流程
-src/core/                    可独立测试的边界与显示逻辑
+src/web_admin.h              网页管理后台与定时亮度逻辑
+src/core/                    可独立测试的边界、显示逻辑与本地农历算法
 src/Animate/                 动画播放器、资源和生成工具
 src/weatherNum/              天气代码到图标的映射
 src/font/                    自定义字体资源
 lib/TJpg_Decoder_ArrayOnly/  固定版本的 PROGMEM 数组 JPEG 解码器
+lib/Nongli/                  MIT 许可的万年历数据表（1901-2099）
 simulator/                    Windows 原生界面模拟器、场景与确定性测试
 test/test_display_logic/     Unity 边界测试
-test/host/                    固件证书与静态资源完整性测试
+test/host/                    固件静态资源完整性测试
 tools/font_translate/        字体转换工具及 Python 单元测试
-tools/*_simulator.ps1        Windows 模拟器构建、测试与便携打包脚本
+tools/lunar_check/            农历算法交叉校验向量与脚本
+tools/*_simulator.ps1         Windows 模拟器构建、测试与便携打包脚本
+.github/workflows/            CI 与云端编译发布 Release
 ```
 
 ## 许可证
 
-本项目使用 [GNU Affero General Public License v3](LICENSE)。
+本项目使用 [GNU Affero General Public License v3](LICENSE)。`lib/Nongli` 中的万年历数据表单独使用 MIT 许可，版权归 JADE Software Co., Ltd. 所有，详见该目录内的 `LICENSE` 文件。
