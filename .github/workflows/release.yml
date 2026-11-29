@@ -38,7 +38,8 @@ jobs:
       - name: Prepare release files
         run: |
           mkdir -p dist
-          BIN="SmallDesktopDisplay_V1.5.3_修复版_亮度0-255_本地农历_烧写地址0.bin"
+          # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
+          BIN="SmallDesktopDisplay_V1.5.3_brightness0-255_local-lunar_0x0.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt
@@ -64,4 +65,5 @@ jobs:
             **烧录**：bin 烧到 0x0，**不要勾全片擦除**，否则 WiFi 配置和定时亮度设置会丢失。
             首次启动会自动把旧亮度值从 0-100 换算到 0-255，无需重新配网。
           files: dist/*
+          overwrite_files: true
           generate_release_notes: false
