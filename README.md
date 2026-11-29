@@ -1,18 +1,17 @@
 # SmallDesktopDisplay
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 2.1.0（本地定制版）**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **SDD 2.1.0（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
-本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_PIO](https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO)（私有），在开源版本基础上做了以下定制：
+本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 与 [SmallDesktopDisplay_PIO](github.com/KittenCN/SmallDesktopDisplay_PIO)修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_PIO](https://github.com/WilsonXu0512/SmallDesktopDisplay_PIO)，在开源版本基础上做了以下定制：
 
-- **网页管理后台**：浏览器直接改亮度、方向、城市、刷新间隔、定时亮度、动画和四组触摸亮度；支持按城市名搜索、手动刷新状态、保存结果反馈与快捷操作
+- **加入网页管理后台**：浏览器直接改亮度、方向、城市、刷新间隔、定时亮度、动画和四组触摸亮度；支持按城市名搜索、手动刷新状态、保存结果反馈与快捷操作
 - **WiFi 常连**：不再在请求结束后关闭射频，后台随时可访问
 - **定时亮度**：可设置时段自动降低亮度，支持跨午夜
 - **亮度范围 0–255**：数值越大越亮，旧设置启动时自动换算；触摸按键改为网页可配的四组循环
 - **本地农历**：农历年月日、干支、生肖、节气全部本地计算，不需要任何 API key
-- **动画可选**：太空人、胡桃、初音未来三套动画全部编入固件，网页后台即时切换并持久化；默认太空人
+- **动画可选**：太空人、胡桃、初音未来三套动画全部编入固件，网页后台即时切换并持久化；
 - **日期横幅显示本机 IP**：与天气横幅条数对齐，IP 变化即时刷新
 - **长按 2 秒进配网但不清 WiFi**：避免误触丢配置，配网超时自动用原 WiFi 恢复
-- **GitHub Actions 云端编译**：每次推送 main 自动编译并把 bin 发布到 Release
 
 ## 功能
 
