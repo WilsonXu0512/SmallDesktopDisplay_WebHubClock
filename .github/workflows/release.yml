@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
-          BIN="WebHubClock_V2.1.1_brightness-baseline-fix_0x0.bin"
+          BIN="WebHubClock_V2.1.1.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt

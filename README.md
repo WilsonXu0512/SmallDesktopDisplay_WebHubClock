@@ -150,7 +150,7 @@
 
 **https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.1.1**
 
-- 文件名：`WebHubClock_V2.1.1_brightness-baseline-fix_0x0.bin`
+- 文件名：`WebHubClock_V2.1.1.bin`（不含改动说明后缀，后续版本同样命名）
 - 附带 `SHA256SUMS.txt`，下载后可核对完整性
 - 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
 - 2.1.1 的修复内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.1.1 章节；2.1.0 相对 2.0.0 的新增与修复见 2.1.0 章节

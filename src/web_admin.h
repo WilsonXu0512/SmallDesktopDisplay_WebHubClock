@@ -130,6 +130,12 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 .smsg{display:inline-block;font-size:13px;margin-left:6px;color:#34a853;vertical-align:middle}
 .smsg.bad{color:#ea4335}
 .hint{font-size:11px;color:#999;margin-top:4px}
+.full{grid-column:1/-1}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.four input{padding:6px;font-size:13px}
+.cityrow{display:flex;align-items:stretch;gap:6px;margin-top:0}
+.cityrow input{flex:1;min-width:0;height:34px}
+.cityrow button{flex:0 0 auto;height:34px;padding:0 14px;margin:0}
 </style></head><body><div class="wrap">
 <h1>桌面天气时钟</h1><div class="sub" id="ver">WebHubClock</div>
 
@@ -141,13 +147,15 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 <div><label>屏幕亮度 0-255（越大越亮）</label><input id="b" type="number" min="0" max="255"></div>
 <div><label>显示方向</label><select id="r"><option value="0">USB朝下</option><option value="1">USB朝右</option><option value="2">USB朝上</option><option value="3">USB朝左</option></select></div>
 <div><label>城市代码 9位</label><input id="c" type="number" min="101000000" max="101999999"></div>
+<div><label>城市名搜索（找不到代码时用）</label><div class="cityrow"><input id="cn" placeholder="如：北京"><button onclick="searchCity()">搜索</button></div></div>
+<div class="full"><label>触摸亮度 0-255（留空=屏幕亮度）</label><div class="four">
+<div><label>第1组</label><input id="l0" type="number" min="0" max="255" placeholder="留空"></div>
+<div><label>第2组</label><input id="l1" type="number" min="0" max="255" placeholder="留空"></div>
+<div><label>第3组</label><input id="l2" type="number" min="0" max="255" placeholder="留空"></div>
+<div><label>第4组</label><input id="l3" type="number" min="0" max="255" placeholder="留空"></div>
+</div></div>
 <div><label>天气刷新 1-60分钟</label><input id="t" type="number" min="1" max="60"></div>
 <div><label>动画</label><select id="an"><option value="0">关闭</option><option value="1">太空人</option><option value="2">胡桃</option><option value="3">初音未来</option></select></div>
-<div><label>触摸亮度 第1组 0-255（留空=屏幕亮度）</label><input id="l0" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
-<div><label>触摸亮度 第2组 0-255（留空=屏幕亮度）</label><input id="l1" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
-<div><label>触摸亮度 第3组 0-255（留空=屏幕亮度）</label><input id="l2" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
-<div><label>触摸亮度 第4组 0-255（留空=屏幕亮度）</label><input id="l3" type="number" min="0" max="255" placeholder="留空=屏幕亮度"></div>
-<div><label>不知道城市代码？输入城市名搜索</label><div class="row"><input id="cn" placeholder="如：北京" style="flex:1"><button onclick="searchCity()">搜索</button></div></div>
 </div>
 <div class="hint" id="cresult"></div>
 <div class="hint">触摸按键每点一次依次切到第1→4组亮度并循环；留空的组在保存时按当前“屏幕亮度”写入。</div>
