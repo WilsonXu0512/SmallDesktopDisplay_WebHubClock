@@ -154,6 +154,7 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 <div><label>第3组</label><input id="l2" type="number" min="0" max="255" placeholder="留空"></div>
 <div><label>第4组</label><input id="l3" type="number" min="0" max="255" placeholder="留空"></div>
 </div></div>
+<div class="hint full">触摸按键每点一次依次切到第1→4组亮度并循环；留空的组在保存时按当前“屏幕亮度”写入。</div>
 <div><label>天气刷新 1-60分钟</label><input id="t" type="number" min="1" max="60"></div>
 <div><label>动画</label><select id="an"><option value="0">关闭</option><option value="1">太空人</option><option value="2">胡桃</option><option value="3">初音未来</option></select></div>
 </div>
@@ -165,7 +166,6 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 </div>
 </details>
 <div class="hint" id="cresult"></div>
-<div class="hint">触摸按键每点一次依次切到第1→4组亮度并循环；留空的组在保存时按当前“屏幕亮度”写入。</div>
 <div class="row"><button onclick="saveCfg()">保存设置</button><span class="smsg" id="cfgmsg"></span></div>
 </div>
 

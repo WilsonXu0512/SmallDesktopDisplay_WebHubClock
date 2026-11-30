@@ -1,6 +1,6 @@
 # SmallDesktopDisplay_WebHubClock
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.1.2（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.2.0（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
 本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 与 [SmallDesktopDisplay_PIO](https://github.com/KittenCN/SmallDesktopDisplay_PIO) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_WebHubClock](https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock)。
 
@@ -112,25 +112,19 @@
 
 #### 界面截图
 
-以下为真机浏览器实际访问的后台页面。截图时设备仍是旧固件（页面顶部显示 `SDD V2.1.0`），主要布局和操作项与 WebHubClock 2.1.2 一致；2.1.2 在「显示设置」底部额外增加了折叠的高级选项。
+网页管理后台完整页面（页面代码来自 2.2.0，数据为模拟填充；「显示设置」中的高级选项已展开）：
 
 ![网页管理后台完整页面](docs/screenshots/web-admin-full.png)
 
-运行状态（可手动刷新）：
+屏幕颜色顺序效果对比（模拟器渲染的同一画面，`--color-order 0` 与 `--color-order 1`）：
 
-![运行状态](docs/screenshots/web-admin-status.png)
+BGR（默认，与当前屏幕一致）：
 
-显示设置（含城市名搜索、动画选择、四组触摸亮度）：
+![BGR 颜色顺序](docs/screenshots/screen-bgr.png)
 
-![显示设置](docs/screenshots/web-admin-settings.png)
+RGB（切换后的配色）：
 
-定时亮度（支持跨午夜）：
-
-![定时亮度](docs/screenshots/web-admin-schedule.png)
-
-快捷操作：
-
-![快捷操作](docs/screenshots/web-admin-actions.png)
+![RGB 颜色顺序](docs/screenshots/screen-rgb.png)
 
 亮度范围统一为 **0–255，数值越大越亮**。从旧版 0–100 升级时，首次启动会自动按比例换算（例如 50 → 128），定时亮度的旧设置同样换算；刷机后无需手动重设。
 
@@ -150,12 +144,12 @@
 
 云端编译的固件发布在：
 
-**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.1.2**
+**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.2.0**
 
-- 文件名：`WebHubClock_V2.1.2.bin`
+- 文件名：`WebHubClock_V2.2.0.bin`
 - 附带 `SHA256SUMS.txt`，下载后可核对完整性
 - 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
-- 2.1.2 的新增内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.1.2 章节；2.1.1 的修复见 2.1.1 章节，2.1.0 相对 2.0.0 的新增与修复见 2.1.0 章节
+- 2.2.0 的新增内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.2.0 章节；2.1.1 与 2.1.0 的改动见各自章节
 - 烧录到 **0x0** 地址，**不要勾选“全片擦除”**，否则 WiFi 配置和定时亮度设置会丢失；无需重新配网
 
 ## 构建、上传与串口
