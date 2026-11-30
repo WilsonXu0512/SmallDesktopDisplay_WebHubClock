@@ -4,7 +4,7 @@ cmake_policy(SET CMP0091 NEW)
 
 project(
   SmallDesktopDisplaySimulator
-  VERSION 2.2.0
+  VERSION 2.2.1
   DESCRIPTION "Windows-native simulator for the SmallDesktopDisplay firmware UI"
   LANGUAGES C CXX
 )

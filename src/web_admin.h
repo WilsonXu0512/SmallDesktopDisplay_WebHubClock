@@ -194,14 +194,20 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 </div>
 <script>
 function $(id){return document.getElementById(id)}
+function fmtUptime(sec){
+ sec=Number(sec)||0;
+ var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
+ return d+'天'+h+'时'+m+'分'+s+'秒';
+}
+function fmtHeap(bytes){return ((Number(bytes)||0)/1024).toFixed(2)+' KB'}
 function say(t){$('msg').textContent=t;setTimeout(function(){$('msg').textContent=''},4000)}
 function load(cb){
  fetch('/api/status').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(d=>{
   $('ver').textContent='WebHubClock '+d.version+' · IP '+d.ip;
   $('status').innerHTML=
    '<div>WiFi <b>'+d.wifi+'</b></div>'+
-   '<div>运行 <b>'+d.uptime+'</b></div>'+
-   '<div>空闲内存 <b>'+d.heap+' B</b></div>'+
+   '<div>运行 <b>'+fmtUptime(d.uptime)+'</b></div>'+
+   '<div>空闲内存 <b>'+fmtHeap(d.heap)+'</b></div>'+
    '<div>当前亮度 <b>'+d.brightness+'</b></div>'+
    '<div>城市 <b>'+d.city+'</b></div>'+
    '<div>天气刷新 <b>'+d.interval+' 分钟</b></div>'+
@@ -344,7 +350,7 @@ void webHandleStatus()
   json += "\"version\":\"" + String(Version) + "\",";
   json += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
   json += "\"wifi\":\"" + String(WiFi.status() == WL_CONNECTED ? "已连接" : "未连接") + "\",";
-  json += "\"uptime\":\"" + String(millis() / 1000UL) + " 秒\",";
+  json += "\"uptime\":" + String(millis() / 1000UL) + ",";
   json += "\"heap\":" + String(ESP.getFreeHeap()) + ",";
   json += "\"brightness\":" + String(webEffectiveBrightness()) + ",";
   json += "\"rotation\":" + String(LCD_Rotation) + ",";

@@ -1,6 +1,6 @@
 # SmallDesktopDisplay_WebHubClock
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.2.0（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.2.1（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
 本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 与 [SmallDesktopDisplay_PIO](https://github.com/KittenCN/SmallDesktopDisplay_PIO) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_WebHubClock](https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock)。
 
@@ -112,7 +112,7 @@
 
 #### 界面截图
 
-网页管理后台完整页面（页面代码来自 2.2.0，数据为模拟填充；「显示设置」中的高级选项已展开）：
+网页管理后台完整页面（页面代码来自 2.2.1，数据为模拟填充；「显示设置」中的高级选项已展开）：
 
 ![网页管理后台完整页面](docs/screenshots/web-admin-full.png)
 
@@ -144,12 +144,12 @@ RGB（切换后的配色）：
 
 云端编译的固件发布在：
 
-**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.2.0**
+**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.2.1**
 
-- 文件名：`WebHubClock_V2.2.0.bin`
+- 文件名：`WebHubClock_V2.2.1.bin`
 - 附带 `SHA256SUMS.txt`，下载后可核对完整性
 - 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
-- 2.2.0 的新增内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.2.0 章节；2.1.1 与 2.1.0 的改动见各自章节
+- 2.2.1 的新增内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.2.1 章节；2.1.1 与 2.1.0 的改动见各自章节
 - 烧录到 **0x0** 地址，**不要勾选“全片擦除”**，否则 WiFi 配置和定时亮度设置会丢失；无需重新配网
 
 ## 构建、上传与串口

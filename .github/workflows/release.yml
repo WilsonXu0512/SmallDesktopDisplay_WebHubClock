@@ -1,7 +1,7 @@
 name: Build & Release Firmware
 
 # 每次推送 main、打 v* 版本标签，或手动触发时：
-# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.2.0 Release。
+# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.2.1 Release。
 # 升级版本时，需同步修改下方 BIN 文件名、tag_name 和 name 三处版本号。
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
-          BIN="WebHubClock_V2.2.0.bin"
+          BIN="WebHubClock_V2.2.1.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt
@@ -55,10 +55,10 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: '2.2.0'
-          name: 'WebHubClock 2.2.0'
+          tag_name: '2.2.1'
+          name: 'WebHubClock 2.2.1'
           body: |
-            WebHubClock 2.2.0（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。
+            WebHubClock 2.2.1（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。
 
             **新增功能**
             - 网页后台「显示设置」新增折叠的「高级选项 → 颜色顺序」：BGR（默认）或 RGB 二选一，写入 EEPROM，重启后生效。
@@ -66,8 +66,9 @@ jobs:
             - 固件在开机及切换显示方向后应用所选颜色顺序；默认 BGR 保持原有配色。
             - Windows 模拟器新增 `--color-order 0|1`，可预览两种颜色顺序的屏幕效果。
             - 触摸亮度说明文字移到四组输入框下方。
+            - 优化了网页控制端的一些显示内容。
 
-            完整改动见仓库 CHANGELOG.md 的 2.2.0 章节。
+            完整改动见仓库 CHANGELOG.md 的 2.2.1 章节。
 
             **烧录**：bin 烧到 0x0，**不要勾全片擦除**，否则 WiFi 配置、定时亮度和亮度档位设置会丢失。
             从 2.1.x 升级无需重新配网，EEPROM 配置保持不变。
