@@ -48,7 +48,7 @@
 #include "core/DisplayLogic.h"       //纯逻辑与边界校验
 #include "core/LunarCalendar.h"      //离线农历（干支/生肖/节气），无需 API key
 
-#define Version "WebHubClock V2.1.1"
+#define Version "WebHubClock V2.1.2"
 /* *****************************************************************
  *  配置使能位
  * *****************************************************************/
@@ -187,6 +187,10 @@ constexpr int TouchLevelBase_addr = 170;
 constexpr int TouchLevelMask_addr = 174;
 constexpr int TouchLevelInit_addr = 175;
 constexpr uint8_t TOUCH_LEVEL_MAGIC = 0xA5;
+// 颜色顺序：176 存值(0=BGR 默认, 1=RGB)，177 存初始化标记(避免未初始化 EEPROM 误判)
+constexpr int ColorOrder_addr = 176;
+constexpr int ColorOrderInit_addr = 177;
+constexpr uint8_t COLOR_ORDER_MAGIC = 0x5A;
 constexpr size_t TOUCH_LEVEL_COUNT = 4;
 uint8_t touchLevels[TOUCH_LEVEL_COUNT] = {5, 55, 105, 155};
 uint8_t touchLevelMask = 0x0F;
@@ -211,6 +215,35 @@ void loadTouchLevels()
     touchLevels[i] = sdd::isValidBrightness(v) ? static_cast<uint8_t>(v)
                                                : static_cast<uint8_t>(LCD_BL_PWM);
   }
+}
+
+// 颜色顺序：默认 0=BGR（与现有 240x240 ST7789 屏一致），1=RGB（部分替换屏需要）
+int colorOrderRGB = 0;
+
+void loadColorOrder()
+{
+  // 未初始化（整片 EEPROM 常为 0xFF）时按 BGR，保证老设备升级后颜色不变
+  colorOrderRGB = (EEPROM.read(ColorOrderInit_addr) == COLOR_ORDER_MAGIC &&
+                   EEPROM.read(ColorOrder_addr) == 1) ? 1 : 0;
+}
+
+// 重发 MADCTL：setRotation() 会把颜色顺序位写回编译期默认值（BGR），
+// 因此每次 setRotation() 之后都要调用本函数，把用户选择的颜色顺序重新写回。
+// rotation 的三个方向位按 ST7789_2 驱动表填写，颜色位单独控制。
+void applyColorOrder()
+{
+  const uint8_t rot = static_cast<uint8_t>(LCD_Rotation & 3);
+  uint8_t rotationBits = 0;
+  switch (rot)
+  {
+    case 0: rotationBits = 0; break;                       // Portrait
+    case 1: rotationBits = TFT_MAD_MX | TFT_MAD_MV; break; // Landscape
+    case 2: rotationBits = TFT_MAD_MX | TFT_MAD_MY; break; // Inverted portrait
+    case 3: rotationBits = TFT_MAD_MV | TFT_MAD_MY; break; // Inverted landscape
+  }
+  const uint8_t colorBit = colorOrderRGB ? TFT_MAD_RGB : TFT_MAD_BGR;
+  tft.writecommand(TFT_MADCTL);
+  tft.writedata(static_cast<uint8_t>(rotationBits | colorBit));
 }
 
 constexpr uint8_t WIFI_CONFIG_MAGIC = 0xA5;
@@ -749,6 +782,7 @@ void Serial_set()
           EEPROM.write(Ro_addr, rotation);
           EEPROM.commit();
           tft.setRotation(rotation);
+          applyColorOrder();
           tft.fillScreen(TFT_BLACK);
           Hour_sign = Minute_sign = Second_sign = 60;
           digitalClockDisplay(1);
@@ -860,6 +894,7 @@ void Serial_set()
         SMOD = "";
         // 设置屏幕方向后重新刷屏并显示
         tft.setRotation(RoSet);
+        applyColorOrder();
         tft.fillScreen(0x0000);
         Hour_sign = Minute_sign = Second_sign = 60;
         digitalClockDisplay(1);
@@ -1287,6 +1322,7 @@ void saveParamCallback()
     // defer commit until end of this callback
   }
   tft.setRotation(LCD_Rotation);
+  applyColorOrder();
   tft.fillScreen(0x0000);
   Web_win();
   loadNum--;
@@ -2301,6 +2337,8 @@ void setup()
     LCD_BL_PWM = EEPROM.read(BL_addr);
   // 读取网页配置的四档触摸亮度，并从与当前亮度相同的档位起步
   loadTouchLevels();
+  // 读取网页配置的颜色顺序（高级选项，默认 BGR）
+  loadColorOrder();
   for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
   {
     if (touchLevels[i] == LCD_BL_PWM)
@@ -2327,6 +2365,7 @@ void setup()
   tft.begin();          /* TFT init */
   tft.invertDisplay(1); // 反转所有显示颜色：1反转，0正常
   tft.setRotation(LCD_Rotation);
+  applyColorOrder(); // setRotation 会把颜色位写回 BGR，这里恢复用户选择
   tft.fillScreen(0x0000);
   tft.setTextColor(TFT_BLACK, bgColor);
 

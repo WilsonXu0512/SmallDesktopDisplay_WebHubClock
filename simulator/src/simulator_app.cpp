@@ -283,6 +283,7 @@ int runSimulatorApp(int argc, char** argv) {
   bool headless = false;
   bool runSelfTest = false;
   int frames = 1;
+  int colorOrder = 0;  // 0=BGR（默认，与真机一致），1=RGB
   std::filesystem::path screenshotPath;
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--headless") == 0) {
@@ -291,11 +292,14 @@ int runSimulatorApp(int argc, char** argv) {
       runSelfTest = true;
     } else if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
       frames = std::max(1, std::atoi(argv[++i]));
+    } else if (std::strcmp(argv[i], "--color-order") == 0 && i + 1 < argc) {
+      const int requested = std::atoi(argv[++i]);
+      colorOrder = (requested == 1) ? 1 : 0;
     } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
       screenshotPath = std::filesystem::u8path(argv[++i]);
     } else if (std::strcmp(argv[i], "--help") == 0) {
       std::puts("Usage: SmallDesktopDisplaySimulator [--self-test] [--headless] "
-                "[--frames N] [--screenshot output.bmp]");
+                "[--frames N] [--color-order 0|1] [--screenshot output.bmp]");
       return 0;
     }
   }
@@ -326,7 +330,7 @@ int runSimulatorApp(int argc, char** argv) {
       state.tick(100);
     }
     displayRenderer.render(state, framebuffer);
-    auto pixels = framebuffer.toArgb8888(state.settings.rotation, state.settings.brightness);
+    auto pixels = framebuffer.toArgb8888(state.settings.rotation, state.settings.brightness, colorOrder);
     if (!screenshotPath.empty() && !saveScreenshot(pixels, screenshotPath)) {
       std::fprintf(stderr, "Could not save screenshot: %s\n", SDL_GetError());
       SDL_Quit();
@@ -398,7 +402,7 @@ int runSimulatorApp(int argc, char** argv) {
     previousTicks = nowTicks;
     state.tick(static_cast<std::uint32_t>(delta));
     displayRenderer.render(state, framebuffer);
-    auto pixels = framebuffer.toArgb8888(state.settings.rotation, state.settings.brightness);
+    auto pixels = framebuffer.toArgb8888(state.settings.rotation, state.settings.brightness, colorOrder);
     SDL_UpdateTexture(texture, nullptr, pixels.data(), Framebuffer::kWidth * 4);
 
     SDL_SetRenderDrawColor(renderer, 8, 12, 18, 255);

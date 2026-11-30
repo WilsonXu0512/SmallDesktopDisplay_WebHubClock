@@ -159,6 +159,9 @@ void testFramebufferAndRgb565() {
   CHECK(framebuffer.toArgb8888(3, 100).front() == 0xFFFFFFFFU);
   CHECK(framebuffer.toArgb8888(3, 50).front() == 0xFF7F7F7FU);
   CHECK(framebuffer.toArgb8888(0, 0).front() == 0xFF000000U);
+  // colorOrder=1 (RGB) 不再交换红蓝：逻辑红 0xF800 显示为红色而非蓝色。
+  CHECK(framebuffer.toArgb8888(0, 100, 1).front() == 0xFFFF0000U);
+  CHECK(framebuffer.toArgb8888(2, 100, 1).front() == 0xFF0000FFU);
 }
 
 void testDisplayLogicBoundaries() {

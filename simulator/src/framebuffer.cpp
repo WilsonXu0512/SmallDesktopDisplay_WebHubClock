@@ -166,9 +166,11 @@ void Framebuffer::blendPixel(int x, int y, std::uint16_t foreground,
 }
 
 std::vector<std::uint32_t> Framebuffer::toArgb8888(int rotation,
-                                                   int brightness) const {
+                                                   int brightness,
+                                                   int colorOrder) const {
   rotation = ((rotation % 4) + 4) % 4;
   brightness = std::max(0, std::min(100, brightness));
+  const bool swapRedBlue = (colorOrder != 1);  // 0=BGR(默认) 交换，1=RGB 不交换
   std::vector<std::uint32_t> output(static_cast<std::size_t>(kWidth * kHeight));
   for (int y = 0; y < kHeight; ++y) {
     for (int x = 0; x < kWidth; ++x) {
@@ -185,11 +187,14 @@ std::vector<std::uint32_t> Framebuffer::toArgb8888(int rotation,
         sourceY = x;
       }
       const std::uint16_t value = pixel(sourceX, sourceY);
-      // 真机是 240x240 ST7789_2，TFT_eSPI 会自动启用 BGR 子像素顺序：
-      // 帧缓冲高 5 位（逻辑 R）送到蓝色通道，低 5 位送到红色通道。
-      unsigned red = (value & 0x1FU) * 255U / 31U;
+      // 真机 240x240 ST7789_2 默认是 BGR 子像素顺序：帧缓冲高 5 位（逻辑 R）
+      // 送到蓝色通道，低 5 位送到红色通道。若网页切到 RGB，则不再交换。
+      unsigned red5 = (value >> 11U) & 0x1FU;
+      unsigned blue5 = value & 0x1FU;
+      if (swapRedBlue) std::swap(red5, blue5);
+      unsigned red = red5 * 255U / 31U;
       unsigned green = ((value >> 5U) & 0x3FU) * 255U / 63U;
-      unsigned blue = ((value >> 11U) & 0x1FU) * 255U / 31U;
+      unsigned blue = blue5 * 255U / 31U;
       red = red * static_cast<unsigned>(brightness) / 100U;
       green = green * static_cast<unsigned>(brightness) / 100U;
       blue = blue * static_cast<unsigned>(brightness) / 100U;

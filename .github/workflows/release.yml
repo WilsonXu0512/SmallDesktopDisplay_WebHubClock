@@ -1,7 +1,7 @@
 name: Build & Release Firmware
 
 # 每次推送 main、打 v* 版本标签，或手动触发时：
-# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.1.1 Release。
+# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.1.2 Release。
 # 升级版本时，需同步修改下方 BIN 文件名、tag_name 和 name 三处版本号。
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
-          BIN="WebHubClock_V2.1.1.bin"
+          BIN="WebHubClock_V2.1.2.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt
@@ -55,23 +55,19 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: '2.1.1'
-          name: 'WebHubClock 2.1.1'
+          tag_name: '2.1.2'
+          name: 'WebHubClock 2.1.2'
           body: |
-            WebHubClock 2.1.1（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。本版本修复定时时段结束后的亮度恢复问题，未新增功能。
+            WebHubClock 2.1.2（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。本版本在网页后台新增「颜色顺序」高级选项，用于更换屏幕后校正红蓝通道。
 
-            **修复**：定时时段结束后，屏幕亮度没有恢复为网页后台设定的值。
+            **新增**：网页后台「显示设置」底部新增折叠的高级选项 → 颜色顺序，可选 BGR（默认，匹配当前 240×240 ST7789 屏）或 RGB（部分替换屏）。选择写入 EEPROM，重启后生效。当前屏幕保持默认 BGR 即可，颜色与旧版一致；只有更换过屏幕且红蓝偏色时才需要切到 RGB。
 
-            **行为变更**：
-            - 触摸按键只临时改变当前亮度，不修改网页设定的屏幕亮度、不写 EEPROM；
-            - 网页后台设定的“屏幕亮度”在定时结束后与设备重启后继续生效；
-            - 进入或离开定时时段、重新保存亮度或重启时，临时覆盖自动清除；
-            - 网页“运行状态”里的当前亮度改为显示实际生效值。
+            **说明**：常规使用无需改动此项。切到 RGB 后屏幕配色会变为红蓝不对调（分钟数字、AQI 底色、天气图标等颜色改变），需重启设备生效。
 
-            完整改动见仓库 CHANGELOG.md 的 2.1.1 章节。
+            完整改动见仓库 CHANGELOG.md 的 2.1.2 章节。
 
-            **烧录**：bin 烧到 0x0，**不要勾全片擦除**，否则 WiFi 配置和定时亮度设置会丢失。
-            从 2.1.0 升级无需重新配网，EEPROM 配置保持不变。
+            **烧录**：bin 烧到 0x0，**不要勾全片擦除**，否则 WiFi 配置、定时亮度和亮度档位设置会丢失。
+            从 2.1.0 / 2.1.1 升级无需重新配网，EEPROM 配置保持不变。
           files: dist/*
           overwrite_files: true
           generate_release_notes: false

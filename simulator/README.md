@@ -57,9 +57,10 @@ ZIP 输出到 `build\packages`。
 ```powershell
 SmallDesktopDisplaySimulator.exe --self-test
 SmallDesktopDisplaySimulator.exe --headless --frames 10 --screenshot preview.bmp
+SmallDesktopDisplaySimulator.exe --headless --color-order 1 --screenshot preview-rgb.bmp
 ```
 
-`--self-test` 校验字体、动画目录、JPEG 解码和帧缓冲转换；`--headless` 可在不打开窗口时生成确定性截图。
+`--self-test` 校验字体、动画目录、JPEG 解码和帧缓冲转换；`--headless` 可在不打开窗口时生成确定性截图。`--color-order 0|1` 选择颜色顺序：默认 `0`（BGR，与真机 240×240 ST7789 一致），`1`（RGB）用于预览网页后台切到 RGB 后的配色；不加该参数时现有场景与截图保持不变。
 
 ## 模拟范围
 

@@ -157,6 +157,13 @@ button.g{background:#34a853} button.r{background:#ea4335} button.y{background:#f
 <div><label>天气刷新 1-60分钟</label><input id="t" type="number" min="1" max="60"></div>
 <div><label>动画</label><select id="an"><option value="0">关闭</option><option value="1">太空人</option><option value="2">胡桃</option><option value="3">初音未来</option></select></div>
 </div>
+<details style="margin-top:10px">
+<summary style="font-size:12px;color:#888;cursor:pointer">高级选项：颜色顺序（仅换屏后用）</summary>
+<div class="hint" style="margin-top:8px;color:#666">
+<div style="max-width:320px;margin-bottom:6px"><label>颜色顺序</label><select id="co"><option value="0">BGR（默认，当前屏幕）</option><option value="1">RGB（部分替换屏）</option></select></div>
+颜色顺序决定红蓝是否对调。当前屏幕为 BGR，保持默认即可；若更换过屏幕且颜色偏色（红蓝互换），可切到 RGB。修改后需重启设备生效。
+</div>
+</details>
 <div class="hint" id="cresult"></div>
 <div class="hint">触摸按键每点一次依次切到第1→4组亮度并循环；留空的组在保存时按当前“屏幕亮度”写入。</div>
 <div class="row"><button onclick="saveCfg()">保存设置</button><span class="smsg" id="cfgmsg"></span></div>
@@ -200,7 +207,7 @@ function load(cb){
    '<div>天气刷新 <b>'+d.interval+' 分钟</b></div>'+
    '<div>定时亮度 <b>'+(d.planflag?(d.planactive?'生效中':'已开启'):'关闭')+'</b></div>';
   $('winfo').textContent='天气：'+d.weather+' '+d.temp+'℃ 湿度 '+d.humidity+'% · 更新于 '+d.weather_time;
-  $('b').value=d.brightness; $('r').value=d.rotation; $('c').value=d.citynum; $('t').value=d.interval; $('an').value=d.animation;
+  $('b').value=d.brightness; $('r').value=d.rotation; $('c').value=d.citynum; $('t').value=d.interval; $('an').value=d.animation; $('co').value=d.colororder; window._coSaved=d.colororder;
   $('l0').value=d.l0; $('l1').value=d.l1; $('l2').value=d.l2; $('l3').value=d.l3;
   $('pf').value=d.planflag; $('pv').value=d.planvalue; $('ps').value=d.planstart; $('pe').value=d.planend;
   if(cb)cb(true);
@@ -225,10 +232,17 @@ function saveResult(id,ok,detail){
 }
 function saveCfg(){
  $('cfgmsg').className='smsg'; $('cfgmsg').textContent='保存中…';
- var u='/api/set?b='+$('b').value+'&r='+$('r').value+'&c='+$('c').value+'&t='+$('t').value+'&an='+$('an').value;
+ var coChanged=(String($('co').value)!==String(window._coSaved));
+ var u='/api/set?b='+$('b').value+'&r='+$('r').value+'&c='+$('c').value+'&t='+$('t').value+'&an='+$('an').value+'&co='+$('co').value;
  for(var i=0;i<4;i++) u+='&l'+i+'='+encodeURIComponent($('l'+i).value);
  post(u,function(t){
-  if(t&&t.indexOf('保存成功')>=0) saveResult('cfgmsg',true,'');
+  if(t&&t.indexOf('保存成功')>=0){
+   saveResult('cfgmsg',true,'');
+   if(coChanged){
+    var el=$('cfgmsg'); el.className='smsg bad';
+    el.textContent='保存成功，颜色顺序改动需重启设备生效';
+   }
+  }
   else saveResult('cfgmsg',false,t&&t.indexOf('保存失败')>=0?t.split('：')[1]:'');
   load();
  });
@@ -334,6 +348,7 @@ void webHandleStatus()
   json += "\"heap\":" + String(ESP.getFreeHeap()) + ",";
   json += "\"brightness\":" + String(webEffectiveBrightness()) + ",";
   json += "\"rotation\":" + String(LCD_Rotation) + ",";
+  json += "\"colororder\":" + String(colorOrderRGB) + ",";
   json += "\"animation\":" + String(getAnimation()) + ",";
   for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
   {
@@ -384,10 +399,22 @@ void webHandleSet()
       {
         LCD_Rotation = v;
         tft.setRotation(LCD_Rotation);
+        applyColorOrder(); // 方向变更会重写颜色位，这里恢复用户选择
         tft.fillScreen(TFT_BLACK);
       }
     }
     else { ok = false; err = "方向范围 0-3"; }
+  }
+  // 颜色顺序（高级选项）：0=BGR 默认，1=RGB。运行时只落盘，重启后生效。
+  if (webServer.hasArg("co"))
+  {
+    int v = webServer.arg("co").toInt();
+    if (v == 0 || v == 1)
+    {
+      EEPROM.write(ColorOrder_addr, static_cast<uint8_t>(v));
+      EEPROM.write(ColorOrderInit_addr, COLOR_ORDER_MAGIC);
+    }
+    else { ok = false; err = "颜色顺序 0=BGR 或 1=RGB"; }
   }
   if (webServer.hasArg("c"))
   {

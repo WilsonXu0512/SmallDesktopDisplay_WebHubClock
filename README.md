@@ -1,6 +1,6 @@
 # SmallDesktopDisplay_WebHubClock
 
-基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.1.1（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
+基于 ESP8266 NodeMCU 与 240 × 240 ST7789 彩屏的桌面天气时钟固件。当前版本为 **WebHubClock 2.1.2（个人定制版）**，使用 Arduino 框架和 PlatformIO 构建。
 
 本项目最初基于 [chuxin520922/SmallDesktopDisplay](https://github.com/chuxin520922/SmallDesktopDisplay) 与 [SmallDesktopDisplay_PIO](https://github.com/KittenCN/SmallDesktopDisplay_PIO) 修改，并保留了原作者及历次贡献者署名。当前仓库为 [WilsonXu0512/SmallDesktopDisplay_WebHubClock](https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock)。
 
@@ -100,17 +100,19 @@
 | 区域 | 内容 |
 | --- | --- |
 | 运行状态 | WiFi、运行时间、空闲内存、当前亮度、城市、天气刷新间隔、定时亮度状态、天气快照；右上角「刷新运行状态」可随时手动刷新 |
-| 显示设置 | 屏幕亮度 0–255（定时结束与重启后恢复的基准）、显示方向 0–3、9 位城市代码（支持按城市名搜索）、天气刷新 1–60 分钟、动画选择、四组触摸亮度；保存后立即完整重绘屏幕 |
+| 显示设置 | 屏幕亮度 0–255（定时结束与重启后恢复的基准）、显示方向 0–3、9 位城市代码（支持按城市名搜索）、天气刷新 1–60 分钟、动画选择、四组触摸亮度；保存后立即完整重绘屏幕。底部折叠的「高级选项」可切换颜色顺序 BGR/RGB，仅在更换屏幕且颜色偏色时使用 |
 | 定时亮度 | 开关、亮度 0–255、开始小时、结束小时；**开始小时大于结束小时即跨午夜**，例如 23 到 7 表示晚 11 点到早 7 点降亮度 |
 | 快捷操作 | 刷新天气、校准时间、切换亮度、刷新状态、重置 WiFi、重启设备（后两项有二次确认） |
 
 「保存设置」和「保存定时」按钮旁会即时显示结果：绿色「保存成功」，或红色「保存失败：原因」。触摸亮度四组中某组留空时，保存时按本次的屏幕亮度写入。触摸按键只临时改变当前亮度，不修改网页设定的屏幕亮度；进入或离开定时时段、重新保存亮度或设备重启后，都会回到网页设定的亮度。
 
+> **颜色顺序（高级选项）**：默认 `BGR`，与当前 240×240 ST7789 屏匹配，保持原有配色不变。只有更换过屏幕、且颜色出现红蓝对调时才需要切到 `RGB`；切换后需重启设备生效，网页会即时提示。当前屏幕请勿改动此项，否则颜色会变反。
+
 页面每 15 秒自动刷新状态，也可手动点「刷新运行状态」。后端路由为 `/`、`/api/status`、`/api/set`、`/api/plan`、`/api/act`。城市名搜索使用浏览器加载中国天气网 `city.js` 后在本地匹配，不经过设备，也不需要额外 API key。
 
 #### 界面截图
 
-以下为真机浏览器实际访问的后台页面。截图时设备仍是旧固件（页面顶部显示 `SDD V2.1.0`），布局和操作项与 WebHubClock 2.1.1 一致。
+以下为真机浏览器实际访问的后台页面。截图时设备仍是旧固件（页面顶部显示 `SDD V2.1.0`），主要布局和操作项与 WebHubClock 2.1.2 一致；2.1.2 在「显示设置」底部额外增加了折叠的高级选项。
 
 ![网页管理后台完整页面](docs/screenshots/web-admin-full.png)
 
@@ -148,12 +150,12 @@
 
 云端编译的固件发布在：
 
-**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.1.1**
+**https://github.com/WilsonXu0512/SmallDesktopDisplay_WebHubClock/releases/tag/2.1.2**
 
-- 文件名：`WebHubClock_V2.1.1.bin`
+- 文件名：`WebHubClock_V2.1.2.bin`
 - 附带 `SHA256SUMS.txt`，下载后可核对完整性
 - 每次推送 `main` 或打 `v*` 标签时，GitHub Actions 自动重新编译并更新该 Release；也可在 Actions 页面手动触发
-- 2.1.1 的修复内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.1.1 章节；2.1.0 相对 2.0.0 的新增与修复见 2.1.0 章节
+- 2.1.2 的新增内容见 [`CHANGELOG.md`](CHANGELOG.md) 的 2.1.2 章节；2.1.1 的修复见 2.1.1 章节，2.1.0 相对 2.0.0 的新增与修复见 2.1.0 章节
 - 烧录到 **0x0** 地址，**不要勾选“全片擦除”**，否则 WiFi 配置和定时亮度设置会丢失；无需重新配网
 
 ## 构建、上传与串口
