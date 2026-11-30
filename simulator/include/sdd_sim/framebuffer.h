@@ -52,7 +52,8 @@ class Framebuffer {
   void blendPixel(int x, int y, std::uint16_t foreground, std::uint8_t alpha,
                   const Rect* clip = nullptr) noexcept;
 
-  // Converts the logical ST7789 framebuffer into host ARGB pixels. Rotation is
+  // Converts the logical ST7789 framebuffer into host ARGB pixels using the
+  // 240x240 panel's BGR subpixel order. Rotation is
   // applied only at presentation time so all shared renderer coordinates remain
   // canonical. Brightness is a deterministic 0..100 linear scale.
   std::vector<std::uint32_t> toArgb8888(int rotation = 0, int brightness = 100) const;

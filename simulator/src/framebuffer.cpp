@@ -185,9 +185,11 @@ std::vector<std::uint32_t> Framebuffer::toArgb8888(int rotation,
         sourceY = x;
       }
       const std::uint16_t value = pixel(sourceX, sourceY);
-      unsigned red = ((value >> 11U) & 0x1FU) * 255U / 31U;
+      // 真机是 240x240 ST7789_2，TFT_eSPI 会自动启用 BGR 子像素顺序：
+      // 帧缓冲高 5 位（逻辑 R）送到蓝色通道，低 5 位送到红色通道。
+      unsigned red = (value & 0x1FU) * 255U / 31U;
       unsigned green = ((value >> 5U) & 0x3FU) * 255U / 63U;
-      unsigned blue = (value & 0x1FU) * 255U / 31U;
+      unsigned blue = ((value >> 11U) & 0x1FU) * 255U / 31U;
       red = red * static_cast<unsigned>(brightness) / 100U;
       green = green * static_cast<unsigned>(brightness) / 100U;
       blue = blue * static_cast<unsigned>(brightness) / 100U;

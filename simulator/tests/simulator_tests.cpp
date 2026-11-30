@@ -153,9 +153,9 @@ void testFramebufferAndRgb565() {
   framebuffer.setPixel(0, 239, 0x07E0U);
   framebuffer.setPixel(239, 239, 0x001FU);
   framebuffer.setPixel(239, 0, 0xFFFFU);
-  CHECK(framebuffer.toArgb8888(0, 100).front() == 0xFFFF0000U);
+  CHECK(framebuffer.toArgb8888(0, 100).front() == 0xFF0000FFU);
   CHECK(framebuffer.toArgb8888(1, 100).front() == 0xFF00FF00U);
-  CHECK(framebuffer.toArgb8888(2, 100).front() == 0xFF0000FFU);
+  CHECK(framebuffer.toArgb8888(2, 100).front() == 0xFFFF0000U);
   CHECK(framebuffer.toArgb8888(3, 100).front() == 0xFFFFFFFFU);
   CHECK(framebuffer.toArgb8888(3, 50).front() == 0xFF7F7F7FU);
   CHECK(framebuffer.toArgb8888(0, 0).front() == 0xFF000000U);
