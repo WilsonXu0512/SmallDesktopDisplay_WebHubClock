@@ -124,9 +124,9 @@ void DisplayRenderer::render(const SimulatorState& state,
   const int hour = std::max(0, std::min(23, state.clock.hour));
   const int minute = std::max(0, std::min(59, state.clock.minute));
   const int second = std::max(0, std::min(59, state.clock.second));
-  drawClockDigit(framebuffer, 20, 82, static_cast<unsigned>(hour / 10), 3,
+  drawClockDigit(framebuffer, 15, 82, static_cast<unsigned>(hour / 10), 3,
                  color::White);
-  drawClockDigit(framebuffer, 60, 82, static_cast<unsigned>(hour % 10), 3,
+  drawClockDigit(framebuffer, 55, 82, static_cast<unsigned>(hour % 10), 3,
                  color::White);
   drawClockDigit(framebuffer, 101, 82, static_cast<unsigned>(minute / 10), 3,
                  color::ClockYellow);
