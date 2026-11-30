@@ -37,14 +37,43 @@ bool webInPlanWindow(int hour)
 }
 
 int webLastAppliedBrightness = -1;
+// 触摸临时亮度：-1 表示无覆盖。触摸只改这个变量，不改基准 LCD_BL_PWM，
+// 也不写 EEPROM，因此定时结束或重启后都会回到网页后台设定的屏幕亮度。
+int webTouchBrightness = -1;
+
+// 当前应生效的亮度（纯查询，不改状态）
+int webEffectiveBrightness()
+{
+  if (webTouchBrightness >= 0)
+    return constrain(webTouchBrightness, 0, 255);
+  if (webInPlanWindow(hour()))
+    return constrain(planLightValue, 0, 255);
+  return constrain(LCD_BL_PWM, 0, 255);
+}
+
 void webApplyBrightness()
 {
-  int target = constrain(webInPlanWindow(hour()) ? planLightValue : LCD_BL_PWM, 0, 255);
+  // 进出定时时段的那一刻清掉触摸临时覆盖：
+  // 23:00 进窗口 -> 走定时暗亮度；07:00 出窗口 -> 回到网页设的基准亮度。
+  static int lastPlanWindow = -1;
+  const int inWindow = webInPlanWindow(hour()) ? 1 : 0;
+  if (lastPlanWindow != -1 && inWindow != lastPlanWindow)
+    webTouchBrightness = -1;
+  lastPlanWindow = inWindow;
+
+  const int target = webEffectiveBrightness();
   if (target != webLastAppliedBrightness)
   {
     analogWrite(LCD_BL_PIN, sdd::brightnessToPwm(target));
     webLastAppliedBrightness = target;
   }
+}
+
+// 触摸临时亮度：只覆盖当前显示，不碰网页设定的基准，也不写 EEPROM。
+// 真正写硬件交给 loop 里的 webApplyBrightness，避免两处写 PWM 打架。
+void webSetTouchBrightness(int v)
+{
+  webTouchBrightness = constrain(v, 0, 255);
 }
 
 void webLoadPlanConfig()
@@ -295,7 +324,7 @@ void webHandleStatus()
   json += "\"wifi\":\"" + String(WiFi.status() == WL_CONNECTED ? "已连接" : "未连接") + "\",";
   json += "\"uptime\":\"" + String(millis() / 1000UL) + " 秒\",";
   json += "\"heap\":" + String(ESP.getFreeHeap()) + ",";
-  json += "\"brightness\":" + String(webInPlanWindow(hour()) ? planLightValue : LCD_BL_PWM) + ",";
+  json += "\"brightness\":" + String(webEffectiveBrightness()) + ",";
   json += "\"rotation\":" + String(LCD_Rotation) + ",";
   json += "\"animation\":" + String(getAnimation()) + ",";
   for (size_t i = 0; i < TOUCH_LEVEL_COUNT; i++)
@@ -330,6 +359,8 @@ void webHandleSet()
     {
       EEPROM.write(BL_addr, v);
       LCD_BL_PWM = v;
+      // 网页明确设了基准亮度，清掉触摸临时覆盖，让新值立刻生效
+      webTouchBrightness = -1;
     }
     else { ok = false; err = "亮度范围 0-255"; }
   }

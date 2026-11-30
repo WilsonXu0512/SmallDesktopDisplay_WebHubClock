@@ -48,7 +48,7 @@
 #include "core/DisplayLogic.h"       //纯逻辑与边界校验
 #include "core/LunarCalendar.h"      //离线农历（干支/生肖/节气），无需 API key
 
-#define Version "WebHubClock V2.1.0"
+#define Version "WebHubClock V2.1.1"
 /* *****************************************************************
  *  配置使能位
  * *****************************************************************/
@@ -110,6 +110,7 @@ void reflashBanner();
 void webAdminBegin();   // 网页管理后台（实现在文件末尾 web_admin.h）
 void webAdminLoop();
 void webApplyBrightness();
+void webSetTouchBrightness(int v); // 触摸临时亮度，不改基准、不写 EEPROM
 void webNoteWeather(const String &temp, const String &hum, const String &txt, const String &city);
 extern int Hour_sign;
 extern int Minute_sign;
@@ -2145,13 +2146,12 @@ void sendNTPpacket(IPAddress &address)
 void cycle_brightness(Button2 &btn)
 {
   (void)btn;
-  // 固定四组循环，数值由网页后台写入；每组空着时保存为当时的屏幕亮度。
+  // 固定四组循环，数值由网页后台写入。
+  // 触摸只临时改当前亮度：不改 LCD_BL_PWM 基准、不写 EEPROM。
+  // 这样网页设的“屏幕亮度”始终是定时结束/重启后恢复的基准。
   touchLevelIndex = static_cast<uint8_t>((touchLevelIndex + 1) % TOUCH_LEVEL_COUNT);
   const uint8_t next = touchLevels[touchLevelIndex];
-  applyBacklight(next);
-  LCD_BL_PWM = next;
-  EEPROM.write(BL_addr, next);
-  EEPROM.commit();
+  webSetTouchBrightness(next);
   mySerialPrint("Brightness level ");
   mySerialPrint(touchLevelIndex + 1);
   mySerialPrint(": ");

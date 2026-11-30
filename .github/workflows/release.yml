@@ -1,7 +1,7 @@
 name: Build & Release Firmware
 
 # 每次推送 main、打 v* 版本标签，或手动触发时：
-# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.1.0 Release。
+# 在 GitHub 云端编译 ESP8266 固件，并把 bin 发布到 2.1.1 Release。
 # 升级版本时，需同步修改下方 BIN 文件名、tag_name 和 name 三处版本号。
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p dist
           # ASCII 文件名：GitHub Release 会把中文字符替换成下划线
-          BIN="WebHubClock_V2.1.0_web-admin-city-search_0x0.bin"
+          BIN="WebHubClock_V2.1.1_brightness-baseline-fix_0x0.bin"
           cp .pio/build/esp12e/firmware.bin "dist/${BIN}"
           cd dist
           sha256sum "${BIN}" > SHA256SUMS.txt
@@ -55,22 +55,24 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: '2.1.0'
-          name: 'WebHubClock 2.1.0'
+          tag_name: '2.1.1'
+          name: 'WebHubClock 2.1.1'
           body: |
-            WebHubClock 2.1.0（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。
+            WebHubClock 2.1.1（仓库 SmallDesktopDisplay_WebHubClock），由 GitHub Actions 从 main 分支源码自动编译。本版本只修复定时亮度的恢复基准问题，未新增功能。
 
-            **新增**：网页后台城市名搜索 / 动画可选并持久化 / 日期横幅显示本机 IP /
-            网页可配四组触摸亮度 / 运行状态手动刷新按钮 / 保存成功与失败提示 /
-            长按 2 秒进配网但不清 WiFi 配置。
-            **修复**：城市搜索脚本转义导致后台按钮全部失效、触摸误触发 WiFi 重置、
-            IP 小数点显示方框、刷机后版本号仍显示 2.0.0。
-            **调整**：小时两位左移 5px，小时与分钟间距 5px → 10px（分钟与秒位置不变）。
+            **修复**：夜间自动变暗后触摸调亮又调回偏暗档，次日 07:00 没有恢复正常亮度的问题。
+            根因是触摸按键曾把所选档位当成“屏幕亮度”基准写进 EEPROM，导致定时结束时恢复的是最后一次触摸留下的偏暗值。
 
-            完整改动见仓库 CHANGELOG.md 的 2.1.0 章节。
+            **行为变更**：
+            - 触摸按键只临时改变当前亮度，不改基准、不写 EEPROM；
+            - 网页后台设定的“屏幕亮度”始终是定时结束与设备重启后恢复的基准；
+            - 进出定时时段（23:00 / 07:00）、重新保存亮度或重启时，临时覆盖自动清除；
+            - 网页“运行状态”里的当前亮度改为显示实际生效值。
+
+            完整改动见仓库 CHANGELOG.md 的 2.1.1 章节。
 
             **烧录**：bin 烧到 0x0，**不要勾全片擦除**，否则 WiFi 配置和定时亮度设置会丢失。
-            从 2.0.0 升级无需重新配网；首次启动会自动把旧亮度值从 0-100 换算到 0-255。
+            从 2.1.0 升级无需重新配网，EEPROM 配置保持不变。
           files: dist/*
           overwrite_files: true
           generate_release_notes: false
